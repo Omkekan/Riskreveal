@@ -233,9 +233,7 @@ def _validate_cidr(target: str, *, allow_private: bool, max_hosts: int) -> Valid
     )
 
 
-def _validate_hostname(
-    target: str, *, allow_private: bool, resolver: Resolver
-) -> ValidatedTarget:
+def _validate_hostname(target: str, *, allow_private: bool, resolver: Resolver) -> ValidatedTarget:
     hostname = target.lower().rstrip(".")
 
     if not hostname.isascii():

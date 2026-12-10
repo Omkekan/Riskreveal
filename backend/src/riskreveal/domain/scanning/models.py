@@ -40,9 +40,7 @@ class Scan(Base, TimestampMixin):
     )
     target: Mapped[str] = mapped_column(String(255), nullable=False)
     profile: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(16), nullable=False, default=ScanStatus.QUEUED.value
-    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ScanStatus.QUEUED.value)
     scanned_addresses: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

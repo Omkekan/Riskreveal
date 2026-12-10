@@ -15,6 +15,12 @@ Design choices:
 * **Time limits.** Celery's soft/hard time limits need signals that the Windows
   solo pool does not have; the real limit is the Nmap subprocess timeout set by
   the scan profile.
+* **Beat state lives in ``var/``, never in the repo.** Celery's scheduler keeps its
+  bookkeeping in a ``shelve`` file, which is a *pickle*: loading a tampered one
+  runs code. By default Celery writes it into the current directory, which is how
+  ``celerybeat-schedule.*`` once got committed. It is now written under the
+  git-ignored ``var/`` directory; see ``beat_state.py``. A test keeps the ignore
+  rule in place.
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ from celery import Celery
 
 from riskreveal.config import get_settings
 from riskreveal.tasks.beat_schedule import BEAT_SCHEDULE
+from riskreveal.tasks.beat_state import BEAT_SCHEDULE_FILE, BEAT_SCHEDULER_PATH
 
 
 def create_celery_app() -> Celery:
@@ -46,6 +53,8 @@ def create_celery_app() -> Celery:
         # that is simply still running.
         broker_transport_options={"visibility_timeout": 3600},
         beat_schedule=BEAT_SCHEDULE,
+        beat_schedule_filename=str(BEAT_SCHEDULE_FILE),
+        beat_scheduler=BEAT_SCHEDULER_PATH,
         timezone="UTC",
         enable_utc=True,
     )

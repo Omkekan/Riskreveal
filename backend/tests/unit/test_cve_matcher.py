@@ -110,23 +110,42 @@ def test_a_cve_with_several_ranges_reports_its_strongest_reason_once() -> None:
 
 def test_all_versions_entry_and_not_applicable_entry() -> None:
     def record(version: str) -> CveRecord:
-        return CveRecord("CVE-2099-0300", "", None, None, None, None, None, None,
-                         (CpeRange("a", "v", "p", version=version),))
+        return CveRecord(
+            "CVE-2099-0300",
+            "",
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            (CpeRange("a", "v", "p", version=version),),
+        )
 
     assert match_cves(Cpe("a", "v", "p", "9.9", "*"), [record("*")])[0].reason == "all_versions"
     assert match_cves(Cpe("a", "v", "p", "9.9", "*"), [record("-")]) == []
 
 
 def test_an_unparseable_range_bound_makes_no_claim() -> None:
-    bad = CveRecord("CVE-2099-0301", "", None, None, None, None, None, None,
-                    (CpeRange("a", "v", "p", end_excluding="1.0-fips"),))
+    bad = CveRecord(
+        "CVE-2099-0301",
+        "",
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        (CpeRange("a", "v", "p", end_excluding="1.0-fips"),),
+    )
     assert match_cves(Cpe("a", "v", "p", "0.5", "*"), [bad]) == []
 
 
 def test_results_are_sorted_by_cve_number_not_text() -> None:
     def record(cve_id: str) -> CveRecord:
-        return CveRecord(cve_id, "", None, None, None, None, None, None,
-                         (CpeRange("a", "v", "p", version="*"),))
+        return CveRecord(
+            cve_id, "", None, None, None, None, None, None, (CpeRange("a", "v", "p", version="*"),)
+        )
 
     result = match_cves(
         Cpe("a", "v", "p", "1.0", "*"),
@@ -158,8 +177,17 @@ def test_empty_input() -> None:
     ],
 )
 def test_each_kind_of_version_bound(bounds: dict[str, str], version: str, affected: bool) -> None:
-    record = CveRecord("CVE-2099-0400", "", None, None, None, None, None, None,
-                       (CpeRange("a", "v", "p", **bounds),))
+    record = CveRecord(
+        "CVE-2099-0400",
+        "",
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        (CpeRange("a", "v", "p", **bounds),),
+    )
     assert bool(match_cves(Cpe("a", "v", "p", version, "*"), [record])) is affected
 
 

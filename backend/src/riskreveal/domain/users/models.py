@@ -37,9 +37,7 @@ class User(Base, TimestampMixin):
 
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # unique=True + index=True together produce a single UNIQUE INDEX
     # (named ix_users_email by the naming convention in db/base.py) rather
     # than a separate UniqueConstraint plus a separate plain index — one

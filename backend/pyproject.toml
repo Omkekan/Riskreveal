@@ -66,11 +66,9 @@ dev = [
     "pre-commit>=4.0",
 ]
 
-# NOTE: no [project.scripts] entry yet. backend/src/riskreveal/cli/commands.py
-# is still a stub (per the skeleton script) — adding a console-script entry
-# point that points at code which doesn't exist yet is exactly the kind of
-# "looks fine until someone runs it" bug this project is trying to get away
-# from. It gets added back in the batch that actually implements the CLI.
+[project.scripts]
+riskreveal = "riskreveal.cli.commands:app"
+
 
 [build-system]
 requires = ["hatchling"]

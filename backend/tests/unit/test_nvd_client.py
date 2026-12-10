@@ -101,8 +101,7 @@ def _page(ids: list[str], *, total: int, start: int = 0) -> dict[str, Any]:
         "startIndex": start,
         "totalResults": total,
         "vulnerabilities": [
-            {"cve": {"id": i, "descriptions": [{"lang": "en", "value": f"{i} text"}]}}
-            for i in ids
+            {"cve": {"id": i, "descriptions": [{"lang": "en", "value": f"{i} text"}]}} for i in ids
         ],
     }
 

@@ -1,86 +1,64 @@
 # Contributing to RiskReveal
 
----
+Thank you for helping. This project is a security tool, so quality and safety matter more
+than speed. The authoritative rules are in
+[`docs/DEVELOPMENT_RULES.md`](docs/DEVELOPMENT_RULES.md); this page is the short version.
 
-## 🛑 0. Prior Owner Permission Required
+## Set up
 
-**RiskReveal is an actively architected security platform under strict owner control. No external contributions, pull requests, or code submissions are accepted without prior written permission from the repository owner (`@Omkekan`).**
+Follow the [Quick start in the README](README.md#quick-start-development). You need Python
+3.12+, uv, Docker and Nmap. Install with `uv sync --extra dev` (plain `uv sync` skips the
+test and lint tools). Integration tests need Docker running.
 
-* **Do NOT open unsolicited Pull Requests.** Any pull request submitted without prior explicit approval from `@Omkekan` will be closed immediately without review.
-* **How to Request Permission**:
-  1. Open a **GitHub Issue** describing the bug fix, architectural improvement, or feature slice you wish to work on.
-  2. Wait for **`@Omkekan`** to review the proposal and explicitly assign the issue or grant written approval to proceed.
-  3. All approved contributions are governed by [`CODEOWNERS`](CODEOWNERS), which requires mandatory review and sign-off from `@Omkekan` on all paths—especially security-critical modules (`core/security.py`, `domain/scanning/scope_policy.py`, `domain/scanning/authorization.py`, `config.py`, `infra/`, and `.github/`).
+## Workflow
 
----
+External contributors must get prior written permission from the repository owner before
+starting work or opening a pull request. Request permission by opening an issue describing
+the proposed change and wait for explicit approval.
 
-## 1. Before You Write Any Code
+1. Pick a step from [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) (or open an issue first).
+2. Branch from `dev`: `feature/<topic>`, `fix/<topic>` or `security/<topic>`.
+3. **Write a failing test first** for a bug; write the acceptance test for a feature.
+4. Make the smallest correct change.
+5. Run the checks below until they all pass.
+6. Open a pull request into `dev` and fill in the checklist.
 
-This section and the rules below apply to the repository owner, authorized contributors, and AI coding-assistant sessions continuing the build. These engineering gates have already caught real bugs in this codebase (a config setting that broke environment-variable matching, a Starlette debug-mode traceback leak, a JWT `alg=none` edge case, and a wildcard CPE update bug exposed by live NVD data).
+`main` is releasable and `dev` is the integration branch. Do not push to either directly,
+and do not force-push shared branches.
 
-1. **Read the Architecture & Threat Model First**: Review [`docs/architecture.md`](docs/architecture.md), [`docs/threat-model.md`](docs/threat-model.md), and the actual files on disk before modifying any module. Never assume a file's contents from an older summary.
-2. **Verify Against Disk**: If you are continuing work from a handoff document, check `git --no-pager status --short` and inspect the actual files in the repository before building on top of them.
+## Checks (run from `backend/`)
 
----
-
-## 2. The Four Quality Gates Every Change Must Pass
-
-Run all four commands from `backend/` before considering any change complete:
-
-```powershell
-Set-Location "backend"
-uv run ruff check .
+```bash
+uv run ruff check src tests
+uv run ruff format --check src tests
 uv run mypy src
-uv run pytest tests/unit
-uv run pytest tests/integration   # requires Docker Desktop running (Testcontainers)
+uv run pytest
 ```
 
-* All four gates **must** pass cleanly.
-* `mypy` runs in `--strict` mode. Do not slap `# type: ignore` onto a real type error to make it disappear—fix the underlying types, or if an override is genuinely required for an untyped third-party library, configure it cleanly with an explanation.
+CI will also run `bandit`, `pip-audit`, `gitleaks`, `alembic check` and import-layer checks
+once Step 0.2 of the plan lands. Run whatever the rules document lists for your change.
 
-### Database Migrations Gate
+## Commits and pull requests
 
-If you modified or added any SQLAlchemy model under `domain/*/models.py`:
+- [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`,
+  `security:`, `refactor:`, `test:`, `docs:`, `chore:`.
+- One logical change per commit; aim for pull requests under about 400 changed lines.
+- Update docs, `.env.example` and the [changelog](CHANGELOG.md) in the same pull request.
 
-1. Ensure the model module is imported in **both** `backend/src/riskreveal/db/migrations/env.py` and `backend/tests/conftest.py`, and update `_EXPECTED_TABLES` in `backend/tests/integration/test_migrations.py`.
-2. Generate the migration:
-   ```powershell
-   uv run alembic revision --autogenerate -m "describe the schema change"
-   ```
-3. **Read the generated migration file line by line before applying it.** Verify that it contains only the intended schema changes, does not alter unrelated tables, and has a complete `downgrade()` function.
-4. Verify the full migration round-trip:
-   ```powershell
-   uv run alembic upgrade head
-   uv run alembic check
-   uv run alembic downgrade -1
-   uv run alembic upgrade head
-   ```
+## The rules that matter most
 
----
+- **All input is hostile**: users, scanned hosts, threat feeds, the queue. Validate with bounds.
+- **Every query is scoped to the owner**; another user's id returns `404`.
+- **No** `shell=True`, `pickle`, `eval`, or string-built SQL. **No** secrets in git, logs or errors.
+- **Bound and stream** large data; never buffer unbounded input in memory.
+- **Full type hints** (`mypy --strict`); modules do not import each other in cycles.
+- Never claim a check passed unless you ran it.
 
-## 3. "Verify, Don't Assume"
+## Reporting security issues
 
-* **Exercise Real Behavior**: Reading a function and concluding it looks right is not verification. Run it against edge cases, malformed inputs, and boundary conditions.
-* **Test Parsers & Matchers Against Real Data**: Synthetic fixtures are necessary for fast unit tests, but any module that parses or matches external data (Nmap XML, CISA KEV, FIRST EPSS, NVD CVE API 2.0) must also be verified against real data (`scripts/smoke_nmap.py`, `scripts/nvd_match_demo.py`, `python -m riskreveal.cli`).
-* **Be Explicit About Verification Status**: In every PR description, commit summary, or handoff note, distinguish clearly between:
-  * **Verified**: Executed on the target machine with real output confirmed.
-  * **Sandbox-Verified**: Executed in an isolated test harness without full infrastructure.
-  * **Delivered, Not Run**: Written and compile-checked, awaiting execution.
+Do not use public issues. See [SECURITY.md](SECURITY.md).
 
----
+## Ethics
 
-## 4. Code & Security Invariants (Do Not Violate)
-
-1. **No `from __future__ import annotations` in Route Modules**: Files under `api/v1/routes/` and `core/pagination.py` must keep runtime type objects intact for FastAPI and `slowapi`.
-2. **Services Commit; `get_db` Never Auto-Commits**: Keep each logical operation in a single transaction that rolls back completely on failure.
-3. **Never Echo Secrets or Raw Tool Errors**: Keep `FastAPI(debug=False)`, keep Typer's `pretty_exceptions_show_locals=False`, never return raw `exc.errors()` in 422 handlers, and never write raw subprocess `stderr` or tracebacks into `Scan.error`.
-4. **Never Bypass the Scope Policy or Allowlist**: Only `ValidatedTarget.scan_args` produced by `validate_target()` and approved by `check_authorized()` may ever be passed to a scanner engine.
-5. **Untrusted Input Default-Closed**: Strip NUL bytes (`\x00`), clip strings to column lengths, and fail closed toward zero false alarms when version or range data cannot be parsed unambiguously.
-
----
-
-## 5. Git & Pull Request Workflow
-
-* **Commits**: Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
-* **Secret Check Before Staging**: Always run `git --no-pager status --short` and `git --no-pager diff` before committing to ensure `.env` files, credentials, `.venv`, or `frontend/node_modules` are never staged.
-* **Pull Requests**: Include what changed, why, which quality gates and live checks were executed, and whether any database migrations were added.
+Contributions must keep RiskReveal a **detection** tool: no exploit payloads, no evasion of
+security controls, no destructive checks. Scope enforcement must never be weakened.

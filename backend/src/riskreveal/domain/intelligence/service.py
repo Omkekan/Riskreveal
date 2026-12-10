@@ -40,9 +40,7 @@ def import_kev(db: Session, catalog: KevCatalog) -> ImportResult:
     """Save a parsed KEV catalog. Commits on success, rolls back on any error."""
     try:
         written = repository.upsert_kev(db, catalog.records)
-        repository.record_sync(
-            db, source=SOURCE_KEV, version=catalog.version, record_count=written
-        )
+        repository.record_sync(db, source=SOURCE_KEV, version=catalog.version, record_count=written)
         db.commit()
     except Exception:
         db.rollback()
