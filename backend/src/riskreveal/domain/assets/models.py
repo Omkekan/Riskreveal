@@ -40,9 +40,7 @@ class Asset(Base, TimestampMixin):
     address: Mapped[str] = mapped_column(String(45), nullable=False)
     hostname: Mapped[str | None] = mapped_column(String(253), nullable=True)
     os_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    last_scanned_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     def __repr__(self) -> str:
         return f"Asset(id={self.id!r}, address={self.address!r}, hostname={self.hostname!r})"

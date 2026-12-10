@@ -275,9 +275,7 @@ def fail_stale_scans(db: Session, *, now: datetime | None = None) -> int:
 
 
 def _validate_and_authorize(raw: str, cfg: Settings, resolver: Resolver) -> ValidatedTarget:
-    target = validate_target(
-        raw, allow_private=cfg.scan_private_ranges_allowed, resolver=resolver
-    )
+    target = validate_target(raw, allow_private=cfg.scan_private_ranges_allowed, resolver=resolver)
     check_authorized(target, allowlist=parse_allowlist(cfg.scan_public_allowlist))
     return target
 

@@ -102,9 +102,7 @@ def match_scan(
     statuses: dict[Cpe, DataStatus] = {}
     for cpe in sorted({c.cpe for c in candidates}, key=_cpe_sort_key):
         try:
-            status = cve_service.ensure_cpe_data(
-                db, cpe, client, max_age=cache_max_age, now=now
-            )
+            status = cve_service.ensure_cpe_data(db, cpe, client, max_age=cache_max_age, now=now)
         except FeedError as exc:
             errors += 1
             logger.warning("NVD data for %s:%s unavailable: %s", cpe.vendor, cpe.product, exc)
@@ -140,9 +138,7 @@ def match_scan(
         cve = cves.get(match.cve_id)
         if cve is None:  # cannot happen (foreign key); never crash a whole scan on it
             continue
-        info = CveInfo(
-            cve_id=match.cve_id, description=cve.description, cvss_score=cve.cvss_score
-        )
+        info = CveInfo(cve_id=match.cve_id, description=cve.description, cvss_score=cve.cvss_score)
         drafts.append(build_draft(candidate.service, info, match, candidate.cpe))
     db.rollback()
 

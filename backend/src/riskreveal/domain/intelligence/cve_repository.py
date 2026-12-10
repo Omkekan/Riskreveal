@@ -171,9 +171,7 @@ def records_for_product(db: Session, part: str, vendor: str, product: str) -> li
                 end_including=row.end_including,
                 end_excluding=row.end_excluding,
                 conditional=row.conditional,
-                requires=tuple(
-                    item for item in (row.requires or []) if isinstance(item, str)
-                ),
+                requires=tuple(item for item in (row.requires or []) if isinstance(item, str)),
             )
         )
     return [

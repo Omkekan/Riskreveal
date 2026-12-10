@@ -65,9 +65,7 @@ class Finding(Base, TimestampMixin):
     confidence: Mapped[str] = mapped_column(
         String(16), nullable=False, default=Confidence.DETECTED.value
     )
-    severity: Mapped[str] = mapped_column(
-        String(16), nullable=False, default=Severity.INFO.value
-    )
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default=Severity.INFO.value)
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=FindingStatus.OPEN.value
     )

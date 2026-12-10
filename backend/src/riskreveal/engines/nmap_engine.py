@@ -65,9 +65,7 @@ Runner = Callable[..., Any]
 # ---------------------------------------------------------------------------
 
 
-def find_nmap(
-    path: str | None = None, *, which: Callable[[str], str | None] = shutil.which
-) -> str:
+def find_nmap(path: str | None = None, *, which: Callable[[str], str | None] = shutil.which) -> str:
     """Return the Nmap executable path, or raise :class:`EngineNotFoundError`."""
     found = path or which("nmap")
     if not found:
@@ -169,9 +167,7 @@ def _parse_host(host_el: Element) -> ParsedHost | None:
     status = status_el.get("state", "unknown") if status_el is not None else "unknown"
 
     hostnames = tuple(
-        name
-        for hn in host_el.findall("hostnames/hostname")
-        if (name := hn.get("name"))
+        name for hn in host_el.findall("hostnames/hostname") if (name := hn.get("name"))
     )
 
     os_name: str | None = None

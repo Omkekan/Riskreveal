@@ -54,9 +54,7 @@ class InvalidCredentialsError(Exception):
     """Wrong email/password, disabled account, or an unusable refresh token."""
 
 
-def register_user(
-    db: Session, *, email: str, password: str, full_name: str | None = None
-) -> User:
+def register_user(db: Session, *, email: str, password: str, full_name: str | None = None) -> User:
     normalized = normalize_email(email)
     if user_repository.get_by_email(db, normalized) is not None:
         raise EmailAlreadyRegisteredError
