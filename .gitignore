@@ -33,3 +33,17 @@ instance/
 .idea/
 .DS_Store
 Thumbs.db
+
+Add-Content -Encoding utf8 .gitignore @'
+
+# --- Runtime state: never commit (SEC-05, GIT-05) ---
+# Celery beat's schedule is a pickle (shelve). Loading a tampered one runs code.
+celerybeat-schedule*
+*.pid
+/backend/var/
+
+# --- Generated output: scan results and reports can contain sensitive data ---
+/reports/
+/backend/reports/
+*.report.*
+'@

@@ -1,1 +1,18 @@
-# TODO: CODEOWNERS
+# Code owners are automatically requested for review (rule GIT-04).
+# Security-critical paths are listed explicitly so they are never merged unreviewed.
+# Replace or extend @Omkekan with a team (e.g. @org/security) as the project grows.
+
+*                                              @Omkekan
+
+/backend/src/riskreveal/core/security.py       @Omkekan
+/backend/src/riskreveal/config.py              @Omkekan
+/backend/src/riskreveal/domain/scanning/scope_policy.py    @Omkekan
+/backend/src/riskreveal/domain/scanning/authorization.py   @Omkekan
+/backend/src/riskreveal/domain/users/          @Omkekan
+/backend/src/riskreveal/domain/credentials/    @Omkekan
+/backend/src/riskreveal/engines/               @Omkekan
+/backend/src/riskreveal/db/migrations/         @Omkekan
+/infra/                                        @Omkekan
+/.github/                                      @Omkekan
+/SECURITY.md                                   @Omkekan
+/docs/DEVELOPMENT_RULES.md                     @Omkekan
