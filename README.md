@@ -169,6 +169,9 @@ db/        models base, sessions, migrations   core/  security and shared helper
 - [Development plan](docs/DEVELOPMENT_PLAN.md): phases and steps
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
+External contributors must obtain prior written permission before starting work; see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Responsible use
 
 RiskReveal is for authorized security testing. Scanning systems without permission may be
@@ -177,4 +180,4 @@ It performs detection only: it does not exploit vulnerabilities.
 
 ## License
 
-To be decided. Until a `LICENSE` is added, all rights are reserved by the author.
+See [`LICENSE`](LICENSE) for the MIT License and its authorized-use conditions.

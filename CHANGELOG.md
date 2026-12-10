@@ -7,12 +7,22 @@ everything is under **Unreleased** until the first tagged version.
 ## [Unreleased]
 
 ### Added
+- Project foundation: FastAPI backend, account authentication, Nmap scanning, strict target
+  scope enforcement, CVE matching, CISA KEV and EPSS feeds, and explainable risk scoring.
+- NVD CVE parsing and matching for exact versions, version ranges and platform requirements.
 - Project documentation: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`.
 - `docs/DEVELOPMENT_RULES.md` (security, design, performance and testing rules) and
   `docs/DEVELOPMENT_PLAN.md` (phased roadmap).
 - `.github/CODEOWNERS` and a pull request template with the review checklist.
+- Added the MIT License with strict authorized-use conditions and a liability disclaimer.
 - `riskreveal` console command (`[project.scripts]`), alongside `python -m riskreveal.cli`.
 - Regression tests that keep Celery beat state out of the repository.
+
+### Fixed
+- Prevented Starlette debug mode from returning unhandled exception tracebacks in API
+  responses.
+- Corrected CVE matching for NVD records with wildcarded update fields.
+- Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
 - Celery beat now stores its schedule under the git-ignored `backend/var/` directory
