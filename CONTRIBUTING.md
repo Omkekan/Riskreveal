@@ -13,6 +13,10 @@ Integration tests need Docker running. Optionally enable local hooks:
 
 ## Workflow
 
+External contributors must get prior written permission from the repository owner before
+starting work or opening a pull request. Request permission by opening an issue describing
+the proposed change and wait for explicit approval.
+
 1. Pick a step from [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) (or open an issue first).
 2. Branch from `dev`: `feature/<topic>`, `fix/<topic>` or `security/<topic>`.
 3. **Write a failing test first** for a bug; write the acceptance test for a feature.

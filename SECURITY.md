@@ -44,7 +44,7 @@ yourself, and reports from automated scanners without a demonstrated impact.
 ## Testing guidelines
 
 Test only against your own instance. Do not access, modify or delete other people's data,
-and do not scan systems you do not have permission to test.
+and do not scan systems without explicit, prior written authorization from their owner.
 
 ## Hardening notes for operators
 
