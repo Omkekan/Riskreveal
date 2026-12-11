@@ -7,6 +7,9 @@ everything is under **Unreleased** until the first tagged version.
 ## [Unreleased]
 
 ### Added
+- Project foundation: FastAPI backend, account authentication, Nmap scanning, strict target
+  scope enforcement, CVE matching, CISA KEV and EPSS feeds, and explainable risk scoring.
+- NVD CVE parsing and matching for exact versions, version ranges and platform requirements.
 - Continuous integration (`.github/workflows/ci.yml`): style/types/security/architecture
   gates, tests with a 90 % coverage gate and a real PostgreSQL, a dependency vulnerability
   audit (also weekly), and a `gitleaks` secret scan of the tree and of each pull request's
@@ -22,8 +25,15 @@ everything is under **Unreleased** until the first tagged version.
 - `docs/DEVELOPMENT_RULES.md` (security, design, performance and testing rules) and
   `docs/DEVELOPMENT_PLAN.md` (phased roadmap).
 - `.github/CODEOWNERS` and a pull request template with the review checklist.
+- Added the MIT License with strict authorized-use conditions and a liability disclaimer.
 - `riskreveal` console command (`[project.scripts]`), alongside `python -m riskreveal.cli`.
 - Regression tests that keep Celery beat state out of the repository.
+
+### Fixed
+- Prevented Starlette debug mode from returning unhandled exception tracebacks in API
+  responses.
+- Corrected CVE matching for NVD records with wildcarded update fields.
+- Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
 - All development tools now live in one `[dependency-groups].dev`, so plain `uv sync`
@@ -45,7 +55,3 @@ everything is under **Unreleased** until the first tagged version.
 - Upgraded vulnerable dependencies reported by `pip-audit`: `dnspython`, `semver`, the
   `opentelemetry-*` family and `filelock` (the audit now reports none).
 - Closed the risk of code execution through a tampered, committed beat schedule file.
-
-### Baseline (already in the codebase)
-- FastAPI backend with account auth, strict scan-scope policy, Nmap scanning, CVE matching,
-  CISA KEV and EPSS feeds, and explainable risk scoring.
