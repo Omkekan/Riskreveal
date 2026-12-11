@@ -54,19 +54,29 @@ A change is done only when **all** are true. Paste the evidence in the PR descri
 - [ ] Docs updated in the same PR (README, ADR, threat model, `.env.example`, CHANGELOG).
 - [ ] No secrets, personal data, scan results or `.env` files in the diff.
 
-Gate commands (run from `backend/`):
+Gate commands (run from `backend/`). One command runs them all, exactly as CI does:
 
 ```bash
-uv run ruff check src tests && uv run ruff format --check src tests
-uv run mypy src
-uv run pytest                                   # includes coverage
-uv run bandit -r src -x src/riskreveal/db/migrations
-uv run pip-audit
-uv run alembic check
-uv run lint-imports
-uv run radon cc src -n C                        # lists functions above complexity 10
-gitleaks detect --no-banner
+uv run python scripts/check.py --fast        # ~10 s: style, types, security lint, architecture
+uv run python scripts/check.py               # everything (integration tests need Docker)
 ```
+
+Individually (this is what `check.py` runs):
+
+```bash
+uv run ruff check src tests && uv run ruff format --check src tests   # includes complexity <= 10
+uv run mypy src
+uv run bandit -r src -c pyproject.toml
+uv run lint-imports                           # architecture contracts in pyproject.toml
+uv run pylint src/riskreveal --disable=all --enable=duplicate-code --min-similarity-lines=6
+uv run pytest --cov-fail-under=90             # unit + integration (Docker)
+```
+
+CI also runs `pip-audit` over the locked dependencies (weekly as well) and `gitleaks` over
+the tree and the commits of every pull request. Migration drift (`alembic check`) is covered
+by the migrations test. `uv run radon cc src -n C` is an optional report; the enforced
+complexity limit is ruff's `C901` (max 10), with three documented exceptions in the debt
+register.
 
 ---
 

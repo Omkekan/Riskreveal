@@ -55,11 +55,11 @@ Set a strong `POSTGRES_PASSWORD` in `infra/.env`.
 ```bash
 cd ../backend
 cp .env.example .env            # PowerShell: Copy-Item .env.example .env
-uv sync --extra dev
+uv sync
 ```
 
-`--extra dev` also installs the test and quality tools (`pytest`, `ruff`, `mypy`). Plain
-`uv sync` installs only what the app needs to run.
+This installs the app and every development tool (`pytest`, `ruff`, `mypy`, ...) from the
+lockfile. In production images use `uv sync --no-dev`.
 
 Edit `backend/.env`:
 
@@ -135,16 +135,24 @@ riskreveal match-scan <scan-id>      match a completed scan against stored CVE d
 From `backend/`:
 
 ```bash
-uv run pytest tests/unit                 # fast, no Docker needed
-uv run pytest                            # also runs integration tests (needs Docker)
-uv run ruff check src tests
-uv run ruff format --check src tests
-uv run mypy src
+uv run python scripts/check.py --fast         # ~10 s: style, types, security lint, architecture
+uv run python scripts/check.py --unit-only    # plus dependency audit and unit tests, no Docker
+uv run python scripts/check.py                # everything CI runs (integration tests need Docker)
 ```
 
-Integration tests start a throwaway PostgreSQL with Testcontainers, so Docker must be
-running. The complete list of checks a change must pass is in
-[`docs/DEVELOPMENT_RULES.md`](docs/DEVELOPMENT_RULES.md).
+That one command runs: `ruff` (lint and format), `mypy --strict`, `bandit`, the import
+architecture contracts, a duplicate-code check, a dependency vulnerability audit, and the
+tests with a 90 % coverage gate. Every gate runs even if one fails, so you see all problems
+at once. Integration tests start a throwaway PostgreSQL with Testcontainers, so Docker must be
+running for the full run.
+
+Optional: run the cheap checks automatically before each commit and push:
+
+```bash
+uv run pre-commit install --install-hooks
+```
+
+The complete rules are in [`docs/DEVELOPMENT_RULES.md`](docs/DEVELOPMENT_RULES.md).
 
 ## Repository layout
 

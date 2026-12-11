@@ -81,7 +81,7 @@ class _Candidate:
     cpe: Cpe
 
 
-def match_scan(
+def match_scan(  # noqa: C901  # debt: split in Step 1.3
     db: Session,
     scan_id: uuid.UUID,
     *,

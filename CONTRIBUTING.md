@@ -7,8 +7,9 @@ than speed. The authoritative rules are in
 ## Set up
 
 Follow the [Quick start in the README](README.md#quick-start-development). You need Python
-3.12+, uv, Docker and Nmap. Install with `uv sync --extra dev` (plain `uv sync` skips the
-test and lint tools). Integration tests need Docker running.
+3.12+, uv, Docker and Nmap. Install with `uv sync` (it includes the test and lint tools).
+Integration tests need Docker running. Optionally enable local hooks:
+`cd backend && uv run pre-commit install --install-hooks`.
 
 ## Workflow
 
@@ -25,14 +26,17 @@ and do not force-push shared branches.
 ## Checks (run from `backend/`)
 
 ```bash
-uv run ruff check src tests
-uv run ruff format --check src tests
-uv run mypy src
-uv run pytest
+uv run python scripts/check.py --fast        # quick: style, types, security lint, architecture
+uv run python scripts/check.py               # everything CI runs (integration tests need Docker)
 ```
 
-CI will also run `bandit`, `pip-audit`, `gitleaks`, `alembic check` and import-layer checks
-once Step 0.2 of the plan lands. Run whatever the rules document lists for your change.
+This is exactly what CI runs: `ruff`, `mypy --strict`, `bandit`, import-architecture contracts,
+duplicate-code check, dependency audit and the tests (coverage must stay at or above 90 %).
+CI additionally runs a `gitleaks` secret scan. A pull request cannot merge until CI is green.
+
+**Architecture contracts** (`[tool.importlinter]` in `pyproject.toml`) forbid new import cycles
+and upward imports. Each `ignore_imports` entry there is known debt tied to a plan step; never add
+one. If you break a contract, fix the import instead.
 
 ## Commits and pull requests
 

@@ -46,7 +46,7 @@ from riskreveal.engines.base import (
 )
 
 if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element
+    from xml.etree.ElementTree import Element  # nosec B405  # type hints only; parsing is defusedxml
 
 logger = logging.getLogger("riskreveal.engines.nmap")
 

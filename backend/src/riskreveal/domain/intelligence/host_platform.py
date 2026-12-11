@@ -75,7 +75,7 @@ def detect_host_platform(*texts: str | None) -> HostPlatform | None:
     return HostPlatform(family=family, distro=distro)
 
 
-def requirement_platform(requirement: str) -> HostPlatform | None:
+def requirement_platform(requirement: str) -> HostPlatform | None:  # noqa: C901  # debt: Step 0.5
     """Platform named by a ``vendor:product`` requirement, or ``None`` if unrecognised."""
     vendor, _, product = requirement.strip().lower().partition(":")
     if vendor == "microsoft" and "windows" in product:

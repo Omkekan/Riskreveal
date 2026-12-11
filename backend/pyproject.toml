@@ -54,21 +54,8 @@ dependencies = [
     "email-validator>=2.3.0",
 ]
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.3",
-    "pytest-asyncio>=0.24",
-    "pytest-cov>=6.0",
-    "hypothesis>=6.115",
-    "testcontainers[postgres,redis]>=4.8",
-    "ruff>=0.7",
-    "mypy>=1.13",
-    "pre-commit>=4.0",
-]
-
 [project.scripts]
 riskreveal = "riskreveal.cli.commands:app"
-
 
 [build-system]
 requires = ["hatchling"]
@@ -87,8 +74,9 @@ extend-exclude = ["src/riskreveal/db/migrations/versions"]
 # E/F: pyflakes+pycodestyle basics, I: import sorting, UP: pyupgrade,
 # B: bugbear (catches real bugs, e.g. mutable default args),
 # S: bandit-style security lint (hardcoded secrets, subprocess shell=True, etc.),
-# C4: comprehension cleanups, SIM: simplification, RUF: Ruff-specific checks.
-select = ["E", "F", "I", "UP", "B", "S", "C4", "SIM", "RUF"]
+# C4: comprehension cleanups, C90: complexity limit (see [tool.ruff.lint.mccabe]),
+# SIM: simplification, RUF: Ruff-specific checks.
+select = ["E", "F", "I", "UP", "B", "S", "C4", "C90", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 # Test files legitimately use assert and sometimes hardcode dummy
@@ -111,6 +99,79 @@ ignore_missing_imports = true
 module = ["riskreveal.tasks.*"]
 disallow_untyped_decorators = false
 
+[tool.ruff.lint.mccabe]
+# Complexity rule ARCH-09: functions stay at 10 or below. The three functions in the debt
+# register carry an explicit `# noqa: C901` (see DEVELOPMENT_PLAN.md) until they are split.
+max-complexity = 10
+
+[tool.bandit]
+# Migrations are generated code. Tests legitimately use assert and fake credentials.
+exclude_dirs = ["src/riskreveal/db/migrations", "tests"]
+# B404 only flags `import subprocess`. The checks that matter (B602-B607: shell=True,
+# partial paths, untrusted input) stay enabled, and rules SEC-04/SEC-40 forbid shells.
+skips = ["B404"]
+
+[tool.importlinter]
+root_package = "riskreveal"
+
+# ---------------------------------------------------------------------------------------
+# Architecture contracts (rule ARCH-01/ARCH-02). Imports may only point DOWN these layers.
+# Every `ignore_imports` entry is KNOWN DEBT from the v2 design audit, tied to a plan step.
+# Do not add to these lists. Remove entries as the debt is paid; the goal is empty lists.
+# ---------------------------------------------------------------------------------------
+
+[[tool.importlinter.contracts]]
+name = "Layers: entry points > domain > engines > infrastructure"
+type = "layers"
+layers = [
+    "riskreveal.api | riskreveal.cli",
+    "riskreveal.tasks",
+    "riskreveal.domain",
+    "riskreveal.engines",
+    "riskreveal.core | riskreveal.db",
+]
+ignore_imports = [
+    # DEBT (Step 0.3): engines should take plain values, not domain objects.
+    "riskreveal.engines.nmap_engine -> riskreveal.domain.scanning.profiles",
+    "riskreveal.engines.nmap_engine -> riskreveal.domain.scanning.scope_policy",
+    "riskreveal.engines.normalizer -> riskreveal.domain.intelligence.distro",
+    "riskreveal.engines.normalizer -> riskreveal.domain.findings.enums",
+    # DEBT (Step 0.3): config validates the scan allowlist with domain code. This one import
+    # also makes core and db look like they depend on the domain (they only import config).
+    "riskreveal.config -> riskreveal.domain.scanning.authorization",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain contexts: scanning > intelligence > findings (no cycles between them)"
+type = "layers"
+layers = [
+    "riskreveal.domain.scanning",
+    "riskreveal.domain.intelligence",
+    "riskreveal.domain.findings",
+]
+ignore_imports = [
+    # DEBT (Step 0.3): shared vocabulary (enums, CVE id format) moves to a shared kernel.
+    "riskreveal.domain.findings.enrichment -> riskreveal.domain.intelligence.repository",
+    "riskreveal.domain.findings.enrichment -> riskreveal.domain.intelligence.cve_repository",
+    "riskreveal.domain.findings.models -> riskreveal.domain.intelligence.cve_id",
+    "riskreveal.domain.findings.repository -> riskreveal.domain.intelligence.models",
+    # DEBT (Step 1.2): findings get their own tenant key instead of joining through scans.
+    "riskreveal.domain.findings.repository -> riskreveal.domain.scanning.models",
+    # DEBT (Step 1.3): match_scan reads scans directly; it is a use case that spans contexts
+    # and gets split into load / match / persist, with the orchestration above both.
+    "riskreveal.domain.intelligence.matching_service -> riskreveal.domain.scanning.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Configuration must not depend on business code"
+type = "forbidden"
+source_modules = ["riskreveal.config"]
+forbidden_modules = ["riskreveal.domain", "riskreveal.engines", "riskreveal.tasks", "riskreveal.api"]
+ignore_imports = [
+    # DEBT (Step 0.3): allowlist parsing moves to a shared kernel module.
+    "riskreveal.config -> riskreveal.domain.scanning.authorization",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
@@ -121,6 +182,26 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "--cov=riskreveal --cov-report=term-missing:skip-covered"
 
 [dependency-groups]
+# Everything needed to develop and check the project. `uv sync` installs this group
+# by default, so a plain `uv sync` gives you pytest, ruff, mypy and the other gates.
 dev = [
+    # tests
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.115",
+    "testcontainers[postgres,redis]>=4.8",
+    # style and types
+    "ruff>=0.7",
+    "mypy>=1.13",
     "types-defusedxml>=0.7.0.20260504",
+    # security and supply chain
+    "bandit>=1.8",
+    "pip-audit>=2.9",
+    # architecture and maintainability
+    "import-linter>=2.1",
+    "radon>=6.0",
+    "pylint>=3.3",  # used only for its duplicate-code check
+    # local hooks
+    "pre-commit>=4.0",
 ]

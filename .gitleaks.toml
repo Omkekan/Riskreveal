@@ -1,0 +1,16 @@
+# Gitleaks configuration (rule SEC-34). Extends the built-in rule set; nothing is disabled.
+title = "RiskReveal"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated and third-party directories only. Do NOT allowlist source, tests or docs."
+paths = [
+    '''(^|/)\.venv/''',
+    '''(^|/)node_modules/''',
+    '''(^|/)__pycache__/''',
+    '''(^|/)\.(mypy|ruff|pytest)_cache/''',
+    '''(^|/)uv\.lock$''',
+    '''(^|/)pnpm-lock\.yaml$''',
+]
