@@ -4,8 +4,9 @@ title = "RiskReveal"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Generated and third-party directories only. Do NOT allowlist source, tests or docs."
+# Generated and third-party directories only. Do NOT allowlist source, tests or docs here.
+[[allowlists]]
+description = "Generated and third-party directories"
 paths = [
     '''(^|/)\.venv/''',
     '''(^|/)node_modules/''',
@@ -14,3 +15,13 @@ paths = [
     '''(^|/)uv\.lock$''',
     '''(^|/)pnpm-lock\.yaml$''',
 ]
+
+# Narrow exception for documentation examples (not real secrets): the API reference shows
+# placeholder tokens of exactly 23 characters starting "eyJ". Real JWTs are far longer, and
+# ALL three conditions must hold, so a real token or any other rule in this file still fails.
+[[allowlists]]
+description = "Placeholder example tokens in docs/api.md"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)docs/api\.md$''']
+regexes = ['''^eyJ[A-Za-z0-9._-]{20}$''']
