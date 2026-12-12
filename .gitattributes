@@ -1,0 +1,24 @@
+# Line endings: store LF in git, on every OS. Without this, Windows and WSL/Linux
+# contributors produce noisy whole-file diffs and can break shell scripts.
+* text=auto eol=lf
+
+# Windows-only scripts must keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+
+# Lockfiles are generated; keep them out of diffs and merge conflicts' way.
+uv.lock -diff linguist-generated
+pnpm-lock.yaml -diff linguist-generated

@@ -1,0 +1,50 @@
+# Local checks that run before a commit/push (rule: catch problems before CI does).
+# Install once:   cd backend && uv run pre-commit install --install-hooks
+# Run on demand:  cd backend && uv run pre-commit run --all-files
+# The full gate list (what CI enforces) is:  cd backend && uv run python scripts/check.py
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  # Third-party hooks, pinned to a full commit SHA (rule SEC-83), not a movable tag.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+      - id: check-yaml
+      - id: check-toml
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # Project hooks run through uv so they use the locked tool versions, on Windows and Linux.
+  - repo: local
+    hooks:
+      - id: ruff-lint
+        name: ruff lint
+        entry: uv run --directory backend ruff check src tests
+        language: system
+        pass_filenames: false
+        files: ^backend/.*\.py$
+      - id: ruff-format
+        name: ruff format (check)
+        entry: uv run --directory backend ruff format --check src tests
+        language: system
+        pass_filenames: false
+        files: ^backend/.*\.py$
+      # Slower checks wait until you push.
+      - id: mypy
+        name: mypy --strict
+        entry: uv run --directory backend mypy src
+        language: system
+        pass_filenames: false
+        files: ^backend/.*\.py$
+        stages: [pre-push]
+      - id: import-architecture
+        name: import architecture
+        entry: uv run --directory backend lint-imports
+        language: system
+        pass_filenames: false
+        files: ^backend/.*\.py$
+        stages: [pre-push]

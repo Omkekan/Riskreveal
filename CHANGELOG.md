@@ -10,6 +10,17 @@ everything is under **Unreleased** until the first tagged version.
 - Project foundation: FastAPI backend, account authentication, Nmap scanning, strict target
   scope enforcement, CVE matching, CISA KEV and EPSS feeds, and explainable risk scoring.
 - NVD CVE parsing and matching for exact versions, version ranges and platform requirements.
+- Continuous integration (`.github/workflows/ci.yml`): style/types/security/architecture
+  gates, tests with a 90 % coverage gate and a real PostgreSQL, a dependency vulnerability
+  audit (also weekly), and a `gitleaks` secret scan of the tree and of each pull request's
+  commits. GitHub Actions are pinned to commit SHAs.
+- `backend/scripts/check.py`: one cross-platform command that runs every CI gate locally.
+- Architecture contracts (`import-linter`) that fail on new import cycles or upward imports;
+  the 7 existing violations are listed as explicit debt in `pyproject.toml`.
+- Complexity limit of 10 (ruff `C901`); `bandit`, `pip-audit`, `radon`, `pylint` (duplicate
+  code only) added as development tools.
+- `.pre-commit-config.yaml`, `.gitattributes` (LF line endings everywhere), `.gitleaks.toml`
+  and Dependabot configuration with a 14-day cooldown.
 - Project documentation: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`.
 - `docs/DEVELOPMENT_RULES.md` (security, design, performance and testing rules) and
   `docs/DEVELOPMENT_PLAN.md` (phased roadmap).
@@ -25,6 +36,10 @@ everything is under **Unreleased** until the first tagged version.
 - Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
+- All development tools now live in one `[dependency-groups].dev`, so plain `uv sync`
+  installs them (previously the test tools sat in an optional extra and were skipped).
+- Three functions above the complexity limit and one type-only XML import carry explicit,
+  commented `noqa`/`nosec` markers (debt: Steps 0.5, 1.3, 3.1).
 - Celery beat now stores its schedule under the git-ignored `backend/var/` directory
   (`tasks/beat_state.py`) instead of the current working directory.
 - `.gitignore` also covers runtime state (`celerybeat-schedule*`, `*.pid`) and generated
@@ -37,8 +52,6 @@ everything is under **Unreleased** until the first tagged version.
   and must not be stored in version control.
 
 ### Security
+- Upgraded vulnerable dependencies reported by `pip-audit`: `dnspython`, `semver`, the
+  `opentelemetry-*` family and `filelock` (the audit now reports none).
 - Closed the risk of code execution through a tampered, committed beat schedule file.
-
-### Baseline (already in the codebase)
-- FastAPI backend with account auth, strict scan-scope policy, Nmap scanning, CVE matching,
-  CISA KEV and EPSS feeds, and explainable risk scoring.
