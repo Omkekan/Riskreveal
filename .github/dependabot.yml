@@ -1,0 +1,29 @@
+# Automated dependency update pull requests (rules SEC-80..83).
+# `cooldown` waits 14 days after a release before proposing it (rule SEC-82), so a freshly
+# published, possibly malicious release is not adopted immediately. Security updates for
+# known vulnerabilities are not delayed by the cooldown.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    labels: ["dependencies", "ci"]
+
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    labels: ["dependencies", "backend"]
+
+  # Enable when the frontend gets real dependencies and a lockfile (Track F):
+  # - package-ecosystem: "npm"
+  #   directory: "/frontend"
+  #   schedule:
+  #     interval: "weekly"
+  #   cooldown:
+  #     default-days: 14

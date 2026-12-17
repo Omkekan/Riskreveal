@@ -33,7 +33,7 @@ from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-from riskreveal.domain.scanning.authorization import parse_allowlist
+from riskreveal.shared.network import parse_allowlist
 
 
 class Environment(StrEnum):

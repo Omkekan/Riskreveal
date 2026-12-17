@@ -19,7 +19,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from riskreveal.db.base import Base, TimestampMixin
-from riskreveal.domain.scanning.enums import ScanStatus
+from riskreveal.shared.vocab import ScanStatus
 
 _STATUS_VALUES = ", ".join(f"'{s.value}'" for s in ScanStatus)
 

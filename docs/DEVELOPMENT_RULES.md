@@ -54,19 +54,29 @@ A change is done only when **all** are true. Paste the evidence in the PR descri
 - [ ] Docs updated in the same PR (README, ADR, threat model, `.env.example`, CHANGELOG).
 - [ ] No secrets, personal data, scan results or `.env` files in the diff.
 
-Gate commands (run from `backend/`):
+Gate commands (run from `backend/`). One command runs them all, exactly as CI does:
 
 ```bash
-uv run ruff check src tests && uv run ruff format --check src tests
-uv run mypy src
-uv run pytest                                   # includes coverage
-uv run bandit -r src -x src/riskreveal/db/migrations
-uv run pip-audit
-uv run alembic check
-uv run lint-imports
-uv run radon cc src -n C                        # lists functions above complexity 10
-gitleaks detect --no-banner
+uv run python scripts/check.py --fast        # ~10 s: style, types, security lint, architecture
+uv run python scripts/check.py               # everything (integration tests need Docker)
 ```
+
+Individually (this is what `check.py` runs):
+
+```bash
+uv run ruff check src tests && uv run ruff format --check src tests   # includes complexity <= 10
+uv run mypy src
+uv run bandit -r src -c pyproject.toml
+uv run lint-imports                           # architecture contracts in pyproject.toml
+uv run pylint src/riskreveal --disable=all --enable=duplicate-code --min-similarity-lines=6
+uv run pytest --cov-fail-under=90             # unit + integration (Docker)
+```
+
+CI also runs `pip-audit` over the locked dependencies (weekly as well) and `gitleaks` over
+the tree and the commits of every pull request. Migration drift (`alembic check`) is covered
+by the migrations test. `uv run radon cc src -n C` is an optional report; the enforced
+complexity limit is ruff's `C901` (max 10), with three documented exceptions in the debt
+register.
 
 ---
 
@@ -87,7 +97,7 @@ gitleaks detect --no-banner
  infrastructure   db/  core/  config.py
       │
       ▼
- shared kernel    domain/shared/ (enums, value objects, regexes)   imports NOTHING from the project
+ shared kernel    shared/  (enums, CVE-id format, network scope types)   imports NOTHING from the project
 ```
 
 Arrows point toward what a layer may import. Never import upward or sideways across contexts
@@ -97,7 +107,7 @@ Arrows point toward what a layer may import. Never import upward or sideways acr
 |---|---|
 | ARCH-01 | Dependencies flow **down** the diagram only. A lower layer MUST NOT import a higher one. |
 | ARCH-02 | **No import cycles** between packages. Enforced by `import-linter` contracts in CI. *(The v2 audit found four cycles: config↔scanning, engines↔scanning, findings↔intelligence, scanning↔findings.)* |
-| ARCH-03 | Vocabulary shared by several contexts (`Severity`, `Confidence`, `FindingStatus`, CVE-id format, hostname regex, `ScopeError`) MUST live in the **shared kernel**, not in whichever context defined it first. |
+| ARCH-03 | Vocabulary shared by several contexts (`Severity`, `Confidence`, `FindingStatus`, CVE-id format, hostname regex, `ScopeError`) MUST live in the **shared kernel** (`riskreveal/shared/`, a top-level package so that engines and `config` can use it without depending on the domain; stdlib only, enforced by an import contract), not in whichever context defined it first. |
 | ARCH-04 | **Entry points are thin.** A route/task/CLI command parses input, authorizes, calls one service function and shapes the reply. No SQL, no business rules, no subprocess calls. |
 | ARCH-05 | **Services own the transaction.** Repositories MUST NOT call `commit()`. A service commits once, as its last successful step; on error it rolls back. |
 | ARCH-06 | **Pure core, impure shell.** Parsing, matching, scoring and policy decisions are pure functions (no DB, network, clock, filesystem). I/O sits at the edges. |
@@ -137,7 +147,7 @@ Arrows point toward what a layer may import. Never import upward or sideways acr
 | ID | Rule |
 |---|---|
 | REUSE-01 | **Rule of three:** copy once if you must; the **third** occurrence is extracted into a shared helper in the same PR. |
-| REUSE-02 | Shared helpers live in a known place: HTTP/DI aliases in `dependencies.py`; text/clip/sanitize in `core/text.py`; pagination in `core/pagination.py`; tenant scoping in `core/tenancy.py`; shared vocab in `domain/shared/`. Do not bury a reusable helper as a private function in one service. |
+| REUSE-02 | Shared helpers live in a known place: HTTP/DI aliases in `dependencies.py`; text/clip/sanitize in `core/text.py`; pagination in `core/pagination.py`; tenant scoping in `core/tenancy.py`; shared vocab in `shared/`. Do not bury a reusable helper as a private function in one service. |
 | REUSE-03 | List endpoints use the generic `Page[T]` response and the shared `paginate()` helper; no hand-built page dicts. |
 | REUSE-04 | Tenant-scoped reads use the shared **owned-query helper**. Hand-writing `WHERE owner_id = ...` per repository is forbidden (it is the most likely place for an IDOR bug). |
 | REUSE-05 | There is **one** mapper from "normalized finding" to the ORM `Finding`. Each new engine produces a `NormalizedFinding`; it does not add its own mapper. |

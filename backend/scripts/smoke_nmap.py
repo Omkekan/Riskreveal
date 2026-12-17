@@ -16,10 +16,11 @@ import sys
 
 from riskreveal.config import get_settings
 from riskreveal.domain.scanning.profiles import DEFAULT_PROFILE, get_profile
-from riskreveal.domain.scanning.scope_policy import ScopeError, validate_target
+from riskreveal.domain.scanning.scope_policy import validate_target
 from riskreveal.engines.base import EngineError
 from riskreveal.engines.nmap_engine import run_nmap
 from riskreveal.engines.normalizer import normalize_host
+from riskreveal.shared.network import ScopeError
 
 
 def main() -> int:

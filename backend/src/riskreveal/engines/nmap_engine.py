@@ -3,9 +3,11 @@
 Safety properties:
 
 * **No shell.** The command is an argument *list* (``shell=False``). Targets
-  come only from ``ValidatedTarget.scan_args`` (see the scope policy) and
-  options only from a fixed :class:`ScanProfile`, so no user string reaches
-  Nmap's command line unvalidated.
+  come only from a validated target's ``scan_args`` (see the scope policy) and
+  options only from a fixed scan profile, so no user string reaches Nmap's
+  command line unvalidated. The engine declares what it reads as small
+  protocols (:class:`NmapTarget`, :class:`NmapProfile`) instead of importing
+  domain classes, because engines sit below the domain.
 * **Hard timeout.** ``subprocess.run(timeout=...)`` kills Nmap if it hangs;
   the old codebase had no timeouts at all (01_... #17).
 * **Safe XML parsing.** ``defusedxml`` rejects entity-expansion and external
@@ -32,13 +34,13 @@ from typing import TYPE_CHECKING, Any
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 
-from riskreveal.domain.scanning.profiles import ScanProfile
-from riskreveal.domain.scanning.scope_policy import ValidatedTarget
 from riskreveal.engines.base import (
     EngineError,
     EngineNotFoundError,
     EngineTimeoutError,
     NmapParseError,
+    NmapProfile,
+    NmapTarget,
     ParsedHost,
     ParsedPort,
     ParsedScript,
@@ -46,7 +48,7 @@ from riskreveal.engines.base import (
 )
 
 if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element
+    from xml.etree.ElementTree import Element  # nosec B405  # type hints only; parsing is defusedxml
 
 logger = logging.getLogger("riskreveal.engines.nmap")
 
@@ -76,7 +78,7 @@ def find_nmap(path: str | None = None, *, which: Callable[[str], str | None] = s
     return found
 
 
-def build_command(nmap_path: str, profile: ScanProfile, target: ValidatedTarget) -> list[str]:
+def build_command(nmap_path: str, profile: NmapProfile, target: NmapTarget) -> list[str]:
     """Build the exact Nmap argument list for a validated target."""
     command = [nmap_path, "-oX", "-", "--no-stylesheet", "-n", "--open", *profile.nmap_args]
     if target.ipv6:
@@ -91,8 +93,8 @@ def build_command(nmap_path: str, profile: ScanProfile, target: ValidatedTarget)
 
 
 def run_nmap(
-    target: ValidatedTarget,
-    profile: ScanProfile,
+    target: NmapTarget,
+    profile: NmapProfile,
     *,
     nmap_path: str | None = None,
     runner: Runner = subprocess.run,

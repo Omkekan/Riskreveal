@@ -35,7 +35,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from riskreveal.domain.assets.models import Asset
-from riskreveal.domain.findings.enums import Confidence, FindingSource, FindingStatus
 from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.intelligence import cve_repository, cve_service
 from riskreveal.domain.intelligence.cpe import Cpe, full_version, parse_cpe
@@ -53,11 +52,11 @@ from riskreveal.domain.intelligence.vuln_findings import (
     severity_rank,
 )
 from riskreveal.domain.scanning.models import Scan
+from riskreveal.shared.vocab import Confidence, FindingSource, FindingStatus, ScanStatus
 
 logger = logging.getLogger("riskreveal.intelligence.matching")
 
 MAX_VERSION_MATCH_FINDINGS = 5000
-_COMPLETED = "completed"
 
 
 @dataclass(frozen=True)
@@ -81,7 +80,7 @@ class _Candidate:
     cpe: Cpe
 
 
-def match_scan(
+def match_scan(  # noqa: C901  # debt: split in Step 1.3
     db: Session,
     scan_id: uuid.UUID,
     *,
@@ -184,7 +183,7 @@ def _cpe_sort_key(cpe: Cpe) -> tuple[str, str, str, str, str]:
 
 def _load_candidates(db: Session, scan_id: uuid.UUID) -> tuple[list[_Candidate], int]:
     scan = db.get(Scan, scan_id)
-    if scan is None or scan.status != _COMPLETED:
+    if scan is None or scan.status != ScanStatus.COMPLETED:
         logger.warning("scan %s is missing or not completed; nothing to match", scan_id)
         return [], 0
 

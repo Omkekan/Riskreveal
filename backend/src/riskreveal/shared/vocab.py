@@ -1,7 +1,9 @@
-"""Finding vocabulary: severity, confidence, status, source.
+"""Shared vocabulary: finding severity/confidence/status/source and scan status.
 
 Values follow ``02_RiskReveal_Master_Plan.md`` §4.2 and Appendix A. Stdlib
-only, so the scan normalizer and its tests don't need SQLAlchemy.
+only, so the scan normalizer and its tests don't need SQLAlchemy. These are
+closed sets used by several contexts (scanning, findings, intelligence), which
+is why they live in the shared kernel rather than in one of them.
 """
 
 from __future__ import annotations
@@ -40,3 +42,13 @@ class FindingSource(StrEnum):
     # ``confidence="inferred"``: an advertised version is not proof.
     VERSION_MATCH = "version_match"
     # Later: NMAP_NSE, NUCLEI, AUTHENTICATED_PKG, AGENT_FOLLOWUP.
+
+
+class ScanStatus(StrEnum):
+    """Scan lifecycle states."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"

@@ -39,7 +39,7 @@ Status legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 | D11 | Inconsistent error shapes; 16 exceptions with no common root | PY-07, API-03 | 0.4 |
 | D12 | Tests need an Nmap binary even with an injected runner; helpers copy-pasted | TEST-02, REUSE-06 | 0.5 |
 | D13 | `.env` path resolved relative to the working directory | SEC-30 | 0.8 |
-| D14 | 3 transitive CVEs (`dnspython`, `opentelemetry-api`, `semver`), DoS class | SEC-81 | 0.7 |
+| D14 | 3 transitive CVEs (`dnspython`, `opentelemetry-api`, `semver`), DoS class (CLOSED in 0.2, plus `filelock`) | SEC-81 | 0.2 |
 
 **Complexity debt register** (must not worsen; fix when touched; targets from ARCH-09):
 
@@ -120,19 +120,23 @@ attack scripts exist as permanent regression tests.
 - [ ] Do not mix this with feature changes: it makes review and `git blame` noisy otherwise.
 
 ### 0.2 Quality gates and CI (M)
-- [ ] **First consolidate the split dev-dependency lists** in `pyproject.toml`: `[project.optional-dependencies].dev` holds pytest/ruff/mypy/etc. while `[dependency-groups].dev` holds only `types-defusedxml`, so plain `uv sync` installs no test tools. Move everything into `[dependency-groups].dev` (uv installs it by default) so a tool is declared in one place and `uv sync` just works; update README/CONTRIBUTING to match. Then add dev dependencies: `bandit`, `pip-audit`, `import-linter`, `radon`, `hypothesis`, `pylint` (duplicate-code only).
-- [ ] Create `.github/workflows/ci.yml` (rename the `.disabled` files): ruff, format check, mypy, pytest with a Postgres service container, bandit, pip-audit, alembic up/down/check, lint-imports, gitleaks, SHA-pinned actions. *(SEC-80..83)*
-- [ ] Add `pre-commit` (ruff, gitleaks, check-added-large-files, no-commit-to-branch).
-- [ ] Add `import-linter` contracts encoding the layer diagram (initially allow the 4 known cycles, tightened in 0.3).
+- [x] Consolidated the split dev-dependency lists into one `[dependency-groups].dev`, so plain `uv sync` installs every tool; added `bandit`, `pip-audit`, `import-linter`, `radon`, `pylint` (duplicate-code only). Lockfile regenerated; vulnerable packages upgraded (D14).
+- [x] `.github/workflows/ci.yml` with four jobs: **quality** (ruff, format, mypy, bandit, import architecture, duplicate code), **tests** (real PostgreSQL via Testcontainers, 90 % coverage gate), **audit** (`pip-audit`, also weekly) and **secrets** (`gitleaks` pinned and checksum-verified; scans the tree and each PR's commits). Actions pinned to commit SHAs. *(SEC-80..83)*
+- [x] `backend/scripts/check.py`: one cross-platform command running the same gates locally (`--fast`, `--unit-only`, `--offline`); a unit test keeps its gate list from drifting.
+- [x] `import-linter` contracts encoding the layer diagram. Found **7** existing violations (the audit listed 4 cycles; the contracts also found `intelligence -> scanning` and `config -> domain` reaching `core`/`db` indirectly). All are explicit `ignore_imports` debt entries.
+- [x] Ruff complexity rule `C90` enabled at 10; three known offenders carry `# noqa: C901  # debt: ...` markers.
+- [x] `.pre-commit-config.yaml` (fast hooks on commit, `mypy` and architecture on push), `.gitattributes` (LF everywhere), `.gitleaks.toml`, `.github/dependabot.yml` (14-day cooldown, SEC-82).
 - **Done when:** a PR that introduces a failing gate cannot merge.
+- **Still manual (GitHub UI):** after the first CI run, turn on branch protection for `dev` and `main` and mark the four jobs as *required status checks*. Without that, CI reports failures but does not block merging.
 
 ### 0.3 Break the import cycles (M)
-- [ ] Create `domain/shared/` with `vocab.py` (`Severity`, `Confidence`, `FindingSource`, `FindingStatus`), `cve_id.py`, `network.py` (hostname regex, allowlist parsing, `ScopeError`). *(D10)*
-- [ ] `config.py` imports only from `domain/shared` (or does its own validation); no domain imports.
-- [ ] Change `run_nmap` to accept primitives (`targets: Sequence[str]`, `args: Sequence[str]`) so `engines` no longer imports `domain.scanning`.
-- [ ] Remove `findings` to `scanning` and `findings` to `intelligence` back-edges; replace the `_COMPLETED = "completed"` magic string with the enum.
-- [ ] Tighten the import-linter contracts to forbid all cycles.
-- **Tests:** existing 824 stay green; `lint-imports` is the new test.
+- [x] New shared kernel `riskreveal/shared/` (a **top-level** package, not `domain/shared/`: the engines and `config` must reach it without depending on the domain, and a package inside `domain/` is part of the domain layer): `vocab.py` (`Severity`, `Confidence`, `FindingSource`, `FindingStatus`, `ScanStatus`), `cve_id.py`, `distro.py`, `network.py` (`ScopeError`, the single hostname-label regex, allowlist parsing). Moved with `git mv`, so history is kept. *(D10)*
+- [x] `config.py` imports only `shared.network`; no domain imports.
+- [x] The Nmap engine declares `NmapTarget` / `NmapProfile` protocols (in `engines/base.py`) instead of importing domain classes. (Protocols rather than the primitives originally planned: the real `ValidatedTarget`/`ScanProfile` already fit, so no caller or test changed.)
+- [x] `findings` no longer imports `intelligence`: `enrichment.py` moved to `intelligence/finding_enrichment.py` (it joins findings with CVE/KEV data, so it belongs on the intelligence side); the KEV filter is built by `intelligence.repository.kev_filter()` and passed to the findings repository as a generic `extra_filters` argument.
+- [x] The `_COMPLETED = "completed"` magic string in `matching_service` is now `ScanStatus.COMPLETED`.
+- [x] Import contracts: 10 of 12 debt entries deleted; new contracts keep the kernel stdlib-only and make it the bottom layer. **2 entries remain, by design:** `findings.repository -> scanning.models` (Step 1.2: findings get their own tenant key) and `intelligence.matching_service -> scanning.models` (Step 1.3: `match_scan` is split).
+- **Tests:** 716 unit tests (698 existing + 18 new); the full suite (836) and migration check pass; the contracts were shown to fail when each old violation is reintroduced.
 
 ### 0.4 Unified error model (S/M)
 - [ ] Implement `core/exceptions.py`: `DomainError(status_code, code, public_message)` plus subclasses (`NotFound`, `Conflict`, `ValidationFailed`, `AuthenticationFailed`, `PermissionDenied`, `RateLimited`, `DependencyUnavailable`). *(D11)*
@@ -143,7 +147,7 @@ attack scripts exist as permanent regression tests.
 ### 0.5 Reuse refactor (M)
 - [ ] `Page[T]` generic + `paginate()`; move `DbSession` alias to `dependencies.py`. *(REUSE-02/03)*
 - [ ] `core/tenancy.py`: `owned(Model, user)` helper replacing the six `get_for_owner`/`list_for_owner` functions. This is the single place tenancy changes in Step 1.2. *(REUSE-04)*
-- [ ] `core/text.py`: `clip`, `clean`, plus the sanitizer from 0.7; one hostname regex (import from `domain/shared/network.py`).
+- [ ] `core/text.py`: `clip`, `clean`, plus the sanitizer from 0.7; one hostname regex (already a single definition in `shared/network.py`).
 - [ ] Split `scanning/service.py` into `scan_api.py` (create/cancel/list) and `scan_worker.py` (run/persist).
 - [ ] Convert `requirement_platform` to a lookup table; `MappingProxyType` for `PROFILES`, `POLICIES`, `BEAT_SCHEDULE`; add `slots=True` to the 22 frozen dataclasses missing it.
 - [ ] Make `find_nmap()` injectable so tests are hermetic; move `register_user`, `login`, `make_scan`, fixture paths into `conftest.py`/`factories.py`. *(D12)*
@@ -161,7 +165,7 @@ attack scripts exist as permanent regression tests.
 ### 0.7 Outbound and ingestion hardening (S/M)
 - [ ] Rewrite `sources/fetch.py`: no auto-redirects; request hook refuses non-HTTPS and cross-origin hops before sending; auth headers never forwarded cross-origin; stream large bodies to a temp file. *(D3, SEC-61/62)*
 - [ ] `core/text.sanitize()` strips NUL, C0/C1 control and bidi characters; applied in the normalizer for every banner-derived field. *(D7, SEC-51)*
-- [ ] Bump `dnspython`, `opentelemetry-api`, `semver`; confirm `pip-audit` is clean. *(D14)*
+- [x] ~~Bump `dnspython`, `opentelemetry-api`, `semver`~~ done in Step 0.2 (also `filelock`); `pip-audit` is clean and now runs in CI. *(D14)*
 - **Tests:** mock-transport test proving the key is never sent to `http://`; hostile-banner corpus asserting stored values are clean.
 
 ### 0.8 Configuration robustness (S)

@@ -21,7 +21,7 @@ from riskreveal.db.session import get_db
 from riskreveal.dependencies import CurrentUser
 from riskreveal.domain.scanning import repository, service
 from riskreveal.domain.scanning.schemas import ScanCreate, ScanPage, ScanRead
-from riskreveal.domain.scanning.scope_policy import ScopeError
+from riskreveal.shared.network import ScopeError
 from riskreveal.tasks.scan_tasks import dispatch_scan
 
 router = APIRouter(prefix="/scans", tags=["scans"])

@@ -42,7 +42,7 @@ class DataStatus(StrEnum):
     """Nothing stored and no client to ask."""
 
 
-def ensure_cpe_data(
+def ensure_cpe_data(  # noqa: C901  # debt: split in Step 3.1
     db: Session,
     cpe: Cpe,
     client: NvdClient | None,

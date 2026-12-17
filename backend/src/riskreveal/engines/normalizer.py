@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from riskreveal.domain.findings.enums import Confidence, Severity
-from riskreveal.domain.intelligence.distro import detect_distro
 from riskreveal.engines.base import ParsedHost, ParsedPort
+from riskreveal.shared.distro import detect_distro
+from riskreveal.shared.vocab import Confidence, Severity
 
 MAX_EVIDENCE_CHARS = 20_000
 

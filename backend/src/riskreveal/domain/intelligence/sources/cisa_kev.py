@@ -27,9 +27,9 @@ import logging
 from dataclasses import dataclass
 from datetime import date
 
-from riskreveal.domain.intelligence.cve_id import normalize_cve_id
 from riskreveal.domain.intelligence.errors import FeedParseError
 from riskreveal.domain.intelligence.sources.textutil import clean_text
+from riskreveal.shared.cve_id import normalize_cve_id
 
 logger = logging.getLogger("riskreveal.intelligence.kev")
 

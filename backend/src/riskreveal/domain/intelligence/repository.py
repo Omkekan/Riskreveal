@@ -13,14 +13,14 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from riskreveal.domain.intelligence.cve_id import normalize_cve_id
 from riskreveal.domain.intelligence.models import EpssScore, FeedSync, KevEntry
 from riskreveal.domain.intelligence.sources.cisa_kev import KevRecord
 from riskreveal.domain.intelligence.sources.first_epss import EpssRecord
+from riskreveal.shared.cve_id import normalize_cve_id
 
 KEV_BATCH_SIZE = 500  # x 11 columns
 EPSS_BATCH_SIZE = 5000  # x 5 columns
@@ -183,3 +183,16 @@ def get_threat_signals(db: Session, cve_ids: Collection[str]) -> dict[str, Threa
             epss_date=epss_entry.score_date if epss_entry else None,
         )
     return signals
+
+
+def kev_filter(
+    cve_id_column: SQLColumnExpression[str | None], *, listed: bool
+) -> ColumnElement[bool]:
+    """SQL condition: the CVE in ``cve_id_column`` is (``listed=True``) or is not in CISA KEV.
+
+    KEV status is read live from the catalog; it is not stored on findings. Callers outside
+    this context (the findings API) pass the result to the findings repository as an extra
+    filter, so ``findings`` never has to import this package.
+    """
+    in_catalog = select(KevEntry.cve_id).where(KevEntry.cve_id == cve_id_column).exists()
+    return in_catalog if listed else ~in_catalog

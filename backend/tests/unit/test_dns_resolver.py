@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 
-from riskreveal.domain.scanning.scope_policy import ScopeError, system_resolver
+from riskreveal.domain.scanning.scope_policy import system_resolver
+from riskreveal.shared.network import ScopeError
 
 
 @contextmanager

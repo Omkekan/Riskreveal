@@ -18,7 +18,7 @@ from riskreveal.domain.intelligence import matching_service
 from riskreveal.domain.intelligence.errors import FeedError
 from riskreveal.domain.intelligence.sources.nvd_client import NvdClient
 from riskreveal.domain.scanning import service
-from riskreveal.domain.scanning.enums import ScanStatus
+from riskreveal.shared.vocab import ScanStatus
 from riskreveal.tasks.celery_app import celery_app
 
 logger = logging.getLogger("riskreveal.tasks.scan")

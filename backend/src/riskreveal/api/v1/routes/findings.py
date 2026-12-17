@@ -13,9 +13,11 @@ from riskreveal.core.pagination import Pagination
 from riskreveal.db.session import get_db
 from riskreveal.dependencies import CurrentUser
 from riskreveal.domain.findings import repository
-from riskreveal.domain.findings.enrichment import attach_context
-from riskreveal.domain.findings.enums import FindingSource, Severity
+from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.findings.schemas import FindingDetail, FindingPage, FindingRead
+from riskreveal.domain.intelligence import repository as intelligence_repository
+from riskreveal.domain.intelligence.finding_enrichment import attach_context
+from riskreveal.shared.vocab import FindingSource, Severity
 
 router = APIRouter(prefix="/findings", tags=["findings"])
 
@@ -42,6 +44,9 @@ def list_findings(
         Query(description="True: banner shows a distribution package (back-ports likely)."),
     ] = None,
 ) -> FindingPage:
+    extra_filters = (
+        [intelligence_repository.kev_filter(Finding.cve_id, listed=kev)] if kev is not None else []
+    )
     findings, total = repository.list_for_owner(
         db,
         current_user.id,
@@ -49,9 +54,9 @@ def list_findings(
         asset_id=asset_id,
         severity=severity.value if severity is not None else None,
         source=source.value if source is not None else None,
-        kev=kev,
         cve_id=cve_id,
         distro_packaged=distro_packaged,
+        extra_filters=extra_filters,
         limit=page.limit,
         offset=page.offset,
     )

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from riskreveal.domain.scanning.scope_policy import ScopeError, validate_target
+from riskreveal.domain.scanning.scope_policy import validate_target
+from riskreveal.shared.network import ScopeError
 
 
 def _fake_resolver(*addresses: str):

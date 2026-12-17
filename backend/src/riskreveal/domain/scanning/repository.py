@@ -14,8 +14,8 @@ from datetime import datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from riskreveal.domain.scanning.enums import ScanStatus
 from riskreveal.domain.scanning.models import Scan
+from riskreveal.shared.vocab import ScanStatus
 
 ACTIVE_STATUSES = (ScanStatus.QUEUED, ScanStatus.RUNNING)
 
