@@ -36,16 +36,13 @@ from sqlalchemy.orm import Session
 
 from riskreveal.config import Settings, get_settings
 from riskreveal.domain.assets import repository as asset_repository
-from riskreveal.domain.findings.enums import FindingSource, FindingStatus
 from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.scanning import repository as scan_repository
-from riskreveal.domain.scanning.authorization import check_authorized, parse_allowlist
-from riskreveal.domain.scanning.enums import ScanStatus
+from riskreveal.domain.scanning.authorization import check_authorized
 from riskreveal.domain.scanning.models import Scan
 from riskreveal.domain.scanning.profiles import PROFILES, UnknownProfileError, get_profile
 from riskreveal.domain.scanning.scope_policy import (
     Resolver,
-    ScopeError,
     ValidatedTarget,
     system_resolver,
     validate_target,
@@ -61,6 +58,8 @@ from riskreveal.engines.base import (
 )
 from riskreveal.engines.nmap_engine import Runner, run_nmap
 from riskreveal.engines.normalizer import FindingDraft, normalize_host
+from riskreveal.shared.network import ScopeError, parse_allowlist
+from riskreveal.shared.vocab import FindingSource, FindingStatus, ScanStatus
 
 logger = logging.getLogger("riskreveal.scanning")
 

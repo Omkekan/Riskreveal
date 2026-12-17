@@ -18,11 +18,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from riskreveal.domain.findings.enums import Severity
 from riskreveal.domain.intelligence.cpe import Cpe
-from riskreveal.domain.intelligence.distro import detect_distro
 from riskreveal.domain.intelligence.matcher import CveMatch
 from riskreveal.domain.intelligence.records import severity_from_cvss
+from riskreveal.shared.distro import detect_distro
+from riskreveal.shared.vocab import Severity
 
 MAX_TITLE_CHARS = 255
 MAX_DESCRIPTION_CHARS = 8000

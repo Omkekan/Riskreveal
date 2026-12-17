@@ -34,11 +34,11 @@ from riskreveal.db.session import get_sessionmaker
 from riskreveal.domain.assets.models import Asset
 from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.scanning import profiles, repository, service
-from riskreveal.domain.scanning.enums import ScanStatus
 from riskreveal.domain.scanning.models import Scan
 from riskreveal.domain.scanning.profiles import ScanProfile
 from riskreveal.domain.users import service as user_service
 from riskreveal.domain.users.models import User
+from riskreveal.shared.vocab import ScanStatus
 
 FIXTURE_XML = Path(__file__).resolve().parents[1] / "fixtures" / "nmap_sample.xml"
 

@@ -9,12 +9,12 @@ not exist.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from riskreveal.domain.findings.models import Finding
-from riskreveal.domain.intelligence.models import KevEntry
 from riskreveal.domain.scanning.models import Scan
 
 
@@ -34,12 +34,18 @@ def list_for_owner(
     asset_id: uuid.UUID | None,
     severity: str | None,
     source: str | None = None,
-    kev: bool | None = None,
     cve_id: str | None = None,
     distro_packaged: bool | None = None,
+    extra_filters: Sequence[ColumnElement[bool]] = (),
     limit: int,
     offset: int,
 ) -> tuple[list[Finding], int]:
+    """One page of the owner's findings.
+
+    ``extra_filters`` are ready-made SQL conditions on :class:`Finding` columns. They let a
+    caller that knows about another context (for example threat intelligence) narrow the
+    results without this module importing that context.
+    """
     base = select(Finding).join(Scan, Scan.id == Finding.scan_id).where(Scan.owner_id == owner_id)
     if scan_id is not None:
         base = base.where(Finding.scan_id == scan_id)
@@ -51,13 +57,11 @@ def list_for_owner(
         base = base.where(Finding.source == source)
     if cve_id is not None:
         base = base.where(Finding.cve_id == cve_id)
-    if kev is not None:
-        # KEV status is read live from the catalog (it is not stored on findings).
-        listed = select(KevEntry.cve_id).where(KevEntry.cve_id == Finding.cve_id).exists()
-        base = base.where(listed if kev else ~listed)
     if distro_packaged is not None:
         packaged = Finding.distro.is_not(None)
         base = base.where(packaged if distro_packaged else ~packaged)
+    for condition in extra_filters:
+        base = base.where(condition)
 
     total = db.scalar(select(func.count()).select_from(base.subquery()))
     rows = db.scalars(

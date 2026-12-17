@@ -97,7 +97,7 @@ register.
  infrastructure   db/  core/  config.py
       │
       ▼
- shared kernel    domain/shared/ (enums, value objects, regexes)   imports NOTHING from the project
+ shared kernel    shared/  (enums, CVE-id format, network scope types)   imports NOTHING from the project
 ```
 
 Arrows point toward what a layer may import. Never import upward or sideways across contexts
@@ -107,7 +107,7 @@ Arrows point toward what a layer may import. Never import upward or sideways acr
 |---|---|
 | ARCH-01 | Dependencies flow **down** the diagram only. A lower layer MUST NOT import a higher one. |
 | ARCH-02 | **No import cycles** between packages. Enforced by `import-linter` contracts in CI. *(The v2 audit found four cycles: config↔scanning, engines↔scanning, findings↔intelligence, scanning↔findings.)* |
-| ARCH-03 | Vocabulary shared by several contexts (`Severity`, `Confidence`, `FindingStatus`, CVE-id format, hostname regex, `ScopeError`) MUST live in the **shared kernel**, not in whichever context defined it first. |
+| ARCH-03 | Vocabulary shared by several contexts (`Severity`, `Confidence`, `FindingStatus`, CVE-id format, hostname regex, `ScopeError`) MUST live in the **shared kernel** (`riskreveal/shared/`, a top-level package so that engines and `config` can use it without depending on the domain; stdlib only, enforced by an import contract), not in whichever context defined it first. |
 | ARCH-04 | **Entry points are thin.** A route/task/CLI command parses input, authorizes, calls one service function and shapes the reply. No SQL, no business rules, no subprocess calls. |
 | ARCH-05 | **Services own the transaction.** Repositories MUST NOT call `commit()`. A service commits once, as its last successful step; on error it rolls back. |
 | ARCH-06 | **Pure core, impure shell.** Parsing, matching, scoring and policy decisions are pure functions (no DB, network, clock, filesystem). I/O sits at the edges. |
@@ -147,7 +147,7 @@ Arrows point toward what a layer may import. Never import upward or sideways acr
 | ID | Rule |
 |---|---|
 | REUSE-01 | **Rule of three:** copy once if you must; the **third** occurrence is extracted into a shared helper in the same PR. |
-| REUSE-02 | Shared helpers live in a known place: HTTP/DI aliases in `dependencies.py`; text/clip/sanitize in `core/text.py`; pagination in `core/pagination.py`; tenant scoping in `core/tenancy.py`; shared vocab in `domain/shared/`. Do not bury a reusable helper as a private function in one service. |
+| REUSE-02 | Shared helpers live in a known place: HTTP/DI aliases in `dependencies.py`; text/clip/sanitize in `core/text.py`; pagination in `core/pagination.py`; tenant scoping in `core/tenancy.py`; shared vocab in `shared/`. Do not bury a reusable helper as a private function in one service. |
 | REUSE-03 | List endpoints use the generic `Page[T]` response and the shared `paginate()` helper; no hand-built page dicts. |
 | REUSE-04 | Tenant-scoped reads use the shared **owned-query helper**. Hand-writing `WHERE owner_id = ...` per repository is forbidden (it is the most likely place for an IDOR bug). |
 | REUSE-05 | There is **one** mapper from "normalized finding" to the ORM `Finding`. Each new engine produces a `NormalizedFinding`; it does not add its own mapper. |

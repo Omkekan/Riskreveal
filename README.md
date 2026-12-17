@@ -169,6 +169,7 @@ Inside `backend/src/riskreveal/`:
 api/       HTTP routes (thin)            tasks/    Celery workers and schedule
 domain/    use cases and business rules  engines/  adapters for scanning tools
 db/        models base, sessions, migrations   core/  security and shared helpers
+shared/    dependency-free vocabulary used by all of the above (stdlib only)
 ```
 
 ## Documentation

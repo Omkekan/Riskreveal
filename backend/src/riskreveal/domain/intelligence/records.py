@@ -16,7 +16,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime
 
-from riskreveal.domain.findings.enums import Severity
+from riskreveal.shared.vocab import Severity
 
 
 @dataclass(frozen=True)

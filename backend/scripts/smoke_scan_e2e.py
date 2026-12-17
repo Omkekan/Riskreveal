@@ -26,8 +26,8 @@ from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.scanning import repository as scan_repository
 from riskreveal.domain.scanning import service
 from riskreveal.domain.scanning.profiles import DEFAULT_PROFILE
-from riskreveal.domain.scanning.scope_policy import ScopeError
 from riskreveal.domain.users import repository as user_repository
+from riskreveal.shared.network import ScopeError
 
 
 def main() -> int:

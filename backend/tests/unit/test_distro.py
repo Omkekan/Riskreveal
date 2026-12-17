@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from riskreveal.domain.intelligence.distro import detect_distro
+from riskreveal.shared.distro import detect_distro
 
 
 @pytest.mark.parametrize(

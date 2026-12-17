@@ -7,6 +7,8 @@ everything is under **Unreleased** until the first tagged version.
 ## [Unreleased]
 
 ### Added
+- Shared kernel package `riskreveal/shared/` (`vocab`, `cve_id`, `distro`, `network`): small, standard-library-only building blocks used by several parts of the app, enforced by an import contract.
+- Tests showing the Nmap engine and the scan allowlist work with plain stand-in objects (no domain classes needed).
 - Project foundation: FastAPI backend, account authentication, Nmap scanning, strict target
   scope enforcement, CVE matching, CISA KEV and EPSS feeds, and explainable risk scoring.
 - NVD CVE parsing and matching for exact versions, version ranges and platform requirements.
@@ -36,6 +38,16 @@ everything is under **Unreleased** until the first tagged version.
 - Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
+- Moved shared definitions into `riskreveal/shared/` so no part of the code has to import its
+  neighbour: finding/scan enums (from `domain/findings/enums.py`, `domain/scanning/enums.py`),
+  the CVE-id format and distro detection (from `domain/intelligence/`), and `ScopeError` plus the
+  scan-allowlist parser (from `domain/scanning/`). Behaviour is unchanged.
+- `domain/findings/enrichment.py` is now `domain/intelligence/finding_enrichment.py`; the findings
+  repository takes generic `extra_filters`, and the KEV filter is built on the intelligence side.
+- The Nmap engine declares small protocols for the target and profile it reads instead of importing
+  domain classes.
+- Architecture contracts: 10 of the 12 known-debt `ignore_imports` entries are gone (2 remain,
+  scheduled for plan steps 1.2 and 1.3).
 - All development tools now live in one `[dependency-groups].dev`, so plain `uv sync`
   installs them (previously the test tools sat in an optional extra and were skipped).
 - Three functions above the complexity limit and one type-only XML import carry explicit,

@@ -25,10 +25,10 @@ from riskreveal.domain.intelligence import cve_repository, matching_service
 from riskreveal.domain.intelligence.models import KevEntry
 from riskreveal.domain.intelligence.records import CpeRange, CveRecord
 from riskreveal.domain.scanning import service as scan_service
-from riskreveal.domain.scanning.enums import ScanStatus
 from riskreveal.domain.scanning.models import Scan
 from riskreveal.domain.users import service as user_service
 from riskreveal.domain.users.models import User
+from riskreveal.shared.vocab import ScanStatus
 
 FIXTURE_XML = Path(__file__).resolve().parents[1] / "fixtures" / "nmap_sample.xml"
 FINDINGS = "/api/v1/findings"

@@ -113,15 +113,16 @@ skips = ["B404"]
 
 [tool.importlinter]
 root_package = "riskreveal"
+include_external_packages = true
 
 # ---------------------------------------------------------------------------------------
 # Architecture contracts (rule ARCH-01/ARCH-02). Imports may only point DOWN these layers.
 # Every `ignore_imports` entry is KNOWN DEBT from the v2 design audit, tied to a plan step.
-# Do not add to these lists. Remove entries as the debt is paid; the goal is empty lists.
+# Do not add to these lists. Remove entries as the debt is paid; the goal is an empty list.
 # ---------------------------------------------------------------------------------------
 
 [[tool.importlinter.contracts]]
-name = "Layers: entry points > domain > engines > infrastructure"
+name = "Layers: entry points > domain > engines > infrastructure > shared kernel"
 type = "layers"
 layers = [
     "riskreveal.api | riskreveal.cli",
@@ -129,16 +130,7 @@ layers = [
     "riskreveal.domain",
     "riskreveal.engines",
     "riskreveal.core | riskreveal.db",
-]
-ignore_imports = [
-    # DEBT (Step 0.3): engines should take plain values, not domain objects.
-    "riskreveal.engines.nmap_engine -> riskreveal.domain.scanning.profiles",
-    "riskreveal.engines.nmap_engine -> riskreveal.domain.scanning.scope_policy",
-    "riskreveal.engines.normalizer -> riskreveal.domain.intelligence.distro",
-    "riskreveal.engines.normalizer -> riskreveal.domain.findings.enums",
-    # DEBT (Step 0.3): config validates the scan allowlist with domain code. This one import
-    # also makes core and db look like they depend on the domain (they only import config).
-    "riskreveal.config -> riskreveal.domain.scanning.authorization",
+    "riskreveal.shared",
 ]
 
 [[tool.importlinter.contracts]]
@@ -150,11 +142,6 @@ layers = [
     "riskreveal.domain.findings",
 ]
 ignore_imports = [
-    # DEBT (Step 0.3): shared vocabulary (enums, CVE id format) moves to a shared kernel.
-    "riskreveal.domain.findings.enrichment -> riskreveal.domain.intelligence.repository",
-    "riskreveal.domain.findings.enrichment -> riskreveal.domain.intelligence.cve_repository",
-    "riskreveal.domain.findings.models -> riskreveal.domain.intelligence.cve_id",
-    "riskreveal.domain.findings.repository -> riskreveal.domain.intelligence.models",
     # DEBT (Step 1.2): findings get their own tenant key instead of joining through scans.
     "riskreveal.domain.findings.repository -> riskreveal.domain.scanning.models",
     # DEBT (Step 1.3): match_scan reads scans directly; it is a use case that spans contexts
@@ -167,9 +154,31 @@ name = "Configuration must not depend on business code"
 type = "forbidden"
 source_modules = ["riskreveal.config"]
 forbidden_modules = ["riskreveal.domain", "riskreveal.engines", "riskreveal.tasks", "riskreveal.api"]
-ignore_imports = [
-    # DEBT (Step 0.3): allowlist parsing moves to a shared kernel module.
-    "riskreveal.config -> riskreveal.domain.scanning.authorization",
+
+[[tool.importlinter.contracts]]
+name = "Shared kernel depends on nothing but the standard library"
+type = "forbidden"
+source_modules = ["riskreveal.shared"]
+forbidden_modules = [
+    # the rest of this project
+    "riskreveal.domain",
+    "riskreveal.engines",
+    "riskreveal.api",
+    "riskreveal.tasks",
+    "riskreveal.cli",
+    "riskreveal.db",
+    "riskreveal.core",
+    "riskreveal.config",
+    "riskreveal.main",
+    "riskreveal.dependencies",
+    # frameworks and third-party libraries
+    "sqlalchemy",
+    "pydantic",
+    "fastapi",
+    "celery",
+    "httpx",
+    "redis",
+    "defusedxml",
 ]
 
 [tool.pytest.ini_options]

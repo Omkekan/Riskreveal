@@ -130,12 +130,13 @@ attack scripts exist as permanent regression tests.
 - **Still manual (GitHub UI):** after the first CI run, turn on branch protection for `dev` and `main` and mark the four jobs as *required status checks*. Without that, CI reports failures but does not block merging.
 
 ### 0.3 Break the import cycles (M)
-- [ ] Create `domain/shared/` with `vocab.py` (`Severity`, `Confidence`, `FindingSource`, `FindingStatus`), `cve_id.py`, `network.py` (hostname regex, allowlist parsing, `ScopeError`). *(D10)*
-- [ ] `config.py` imports only from `domain/shared` (or does its own validation); no domain imports.
-- [ ] Change `run_nmap` to accept primitives (`targets: Sequence[str]`, `args: Sequence[str]`) so `engines` no longer imports `domain.scanning`.
-- [ ] Remove `findings` to `scanning` and `findings` to `intelligence` back-edges; replace the `_COMPLETED = "completed"` magic string with the enum.
-- [ ] Tighten the import-linter contracts to forbid all cycles: **delete every `ignore_imports` entry** in `[tool.importlinter]` (`pyproject.toml`). 12 entries today: 4 engines to domain; the 1 config to domain import (listed in two contracts, so 2 entries); 4 findings to intelligence; 1 findings to scanning (paid in Step 1.2); 1 intelligence to scanning (paid in Step 1.3). The goal is an empty list.
-- **Tests:** existing 824 stay green; `lint-imports` is the new test.
+- [x] New shared kernel `riskreveal/shared/` (a **top-level** package, not `domain/shared/`: the engines and `config` must reach it without depending on the domain, and a package inside `domain/` is part of the domain layer): `vocab.py` (`Severity`, `Confidence`, `FindingSource`, `FindingStatus`, `ScanStatus`), `cve_id.py`, `distro.py`, `network.py` (`ScopeError`, the single hostname-label regex, allowlist parsing). Moved with `git mv`, so history is kept. *(D10)*
+- [x] `config.py` imports only `shared.network`; no domain imports.
+- [x] The Nmap engine declares `NmapTarget` / `NmapProfile` protocols (in `engines/base.py`) instead of importing domain classes. (Protocols rather than the primitives originally planned: the real `ValidatedTarget`/`ScanProfile` already fit, so no caller or test changed.)
+- [x] `findings` no longer imports `intelligence`: `enrichment.py` moved to `intelligence/finding_enrichment.py` (it joins findings with CVE/KEV data, so it belongs on the intelligence side); the KEV filter is built by `intelligence.repository.kev_filter()` and passed to the findings repository as a generic `extra_filters` argument.
+- [x] The `_COMPLETED = "completed"` magic string in `matching_service` is now `ScanStatus.COMPLETED`.
+- [x] Import contracts: 10 of 12 debt entries deleted; new contracts keep the kernel stdlib-only and make it the bottom layer. **2 entries remain, by design:** `findings.repository -> scanning.models` (Step 1.2: findings get their own tenant key) and `intelligence.matching_service -> scanning.models` (Step 1.3: `match_scan` is split).
+- **Tests:** 716 unit tests (698 existing + 18 new); the full suite (836) and migration check pass; the contracts were shown to fail when each old violation is reintroduced.
 
 ### 0.4 Unified error model (S/M)
 - [ ] Implement `core/exceptions.py`: `DomainError(status_code, code, public_message)` plus subclasses (`NotFound`, `Conflict`, `ValidationFailed`, `AuthenticationFailed`, `PermissionDenied`, `RateLimited`, `DependencyUnavailable`). *(D11)*
@@ -146,7 +147,7 @@ attack scripts exist as permanent regression tests.
 ### 0.5 Reuse refactor (M)
 - [ ] `Page[T]` generic + `paginate()`; move `DbSession` alias to `dependencies.py`. *(REUSE-02/03)*
 - [ ] `core/tenancy.py`: `owned(Model, user)` helper replacing the six `get_for_owner`/`list_for_owner` functions. This is the single place tenancy changes in Step 1.2. *(REUSE-04)*
-- [ ] `core/text.py`: `clip`, `clean`, plus the sanitizer from 0.7; one hostname regex (import from `domain/shared/network.py`).
+- [ ] `core/text.py`: `clip`, `clean`, plus the sanitizer from 0.7; one hostname regex (already a single definition in `shared/network.py`).
 - [ ] Split `scanning/service.py` into `scan_api.py` (create/cancel/list) and `scan_worker.py` (run/persist).
 - [ ] Convert `requirement_platform` to a lookup table; `MappingProxyType` for `PROFILES`, `POLICIES`, `BEAT_SCHEDULE`; add `slots=True` to the 22 frozen dataclasses missing it.
 - [ ] Make `find_nmap()` injectable so tests are hermetic; move `register_user`, `login`, `make_scan`, fixture paths into `conftest.py`/`factories.py`. *(D12)*

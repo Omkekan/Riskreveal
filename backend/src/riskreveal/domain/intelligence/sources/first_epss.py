@@ -23,10 +23,10 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 
-from riskreveal.domain.intelligence.cve_id import normalize_cve_id
 from riskreveal.domain.intelligence.errors import FeedParseError
 from riskreveal.domain.intelligence.sources.payload import maybe_gunzip
 from riskreveal.domain.intelligence.sources.textutil import clean_text
+from riskreveal.shared.cve_id import normalize_cve_id
 
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 EPSS_MAX_BYTES = 64 * 1024 * 1024

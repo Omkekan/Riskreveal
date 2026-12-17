@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from riskreveal.domain.scanning.authorization import check_authorized, parse_allowlist
-from riskreveal.domain.scanning.scope_policy import ScopeError, validate_target
+from riskreveal.domain.scanning.authorization import check_authorized
+from riskreveal.domain.scanning.scope_policy import validate_target
+from riskreveal.shared.network import ScopeError, parse_allowlist
 
 
 def _target(raw: str, resolved: tuple[str, ...] = (), *, allow_private: bool = False):

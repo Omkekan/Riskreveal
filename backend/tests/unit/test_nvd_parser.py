@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from riskreveal.domain.findings.enums import Severity
 from riskreveal.domain.intelligence.errors import FeedParseError
 from riskreveal.domain.intelligence.records import CveRecord, severity_from_cvss
 from riskreveal.domain.intelligence.sources.nvd import parse_nvd_response
+from riskreveal.shared.vocab import Severity
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "nvd_sample.json"
 _CPE_OK = "cpe:2.3:a:v:p:1:*:*:*:*:*:*:*"

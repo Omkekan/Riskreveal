@@ -32,10 +32,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 from riskreveal.domain.intelligence.cpe import parse_cpe
-from riskreveal.domain.intelligence.cve_id import normalize_cve_id
 from riskreveal.domain.intelligence.errors import FeedParseError
 from riskreveal.domain.intelligence.records import CpeRange, CveRecord
 from riskreveal.domain.intelligence.sources.textutil import clean_text
+from riskreveal.shared.cve_id import normalize_cve_id
 
 MAX_RANGES_PER_CVE = 20_000
 MAX_REQUIRES_PER_RANGE = 50

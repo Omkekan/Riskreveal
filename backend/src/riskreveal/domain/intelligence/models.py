@@ -28,7 +28,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from riskreveal.db.base import Base, TimestampMixin
-from riskreveal.domain.intelligence.cve_id import CVE_ID_SQL_REGEX
+from riskreveal.shared.cve_id import CVE_ID_SQL_REGEX
 
 
 class KevEntry(Base, TimestampMixin):

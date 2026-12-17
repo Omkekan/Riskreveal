@@ -9,7 +9,9 @@ markup, file paths or instructions.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 
 class EngineError(Exception):
@@ -69,3 +71,44 @@ class ParsedHost:
 class ScanResult:
     hosts: tuple[ParsedHost, ...]
     nmap_version: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# What an engine needs from its caller, as structural types.
+#
+# Engines sit *below* the domain in the architecture, so they must not import domain classes.
+# Instead they say which attributes they read; ``domain.scanning.scope_policy.ValidatedTarget``
+# and ``domain.scanning.profiles.ScanProfile`` already have exactly these, so callers pass them
+# unchanged. Read-only properties, so frozen dataclasses fit.
+# ---------------------------------------------------------------------------
+
+
+class NmapTarget(Protocol):
+    """A target that already passed the scope policy."""
+
+    @property
+    def kind(self) -> str: ...
+
+    @property
+    def scan_args(self) -> Sequence[str]:
+        """Exactly the addresses/ranges to hand to Nmap, and nothing else."""
+        ...
+
+    @property
+    def host_count(self) -> int: ...
+
+    @property
+    def ipv6(self) -> bool: ...
+
+
+class NmapProfile(Protocol):
+    """A fixed, reviewed set of scan options. Never built from user input."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def nmap_args(self) -> Sequence[str]: ...
+
+    @property
+    def timeout_seconds(self) -> int: ...

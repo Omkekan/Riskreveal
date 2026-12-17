@@ -32,12 +32,13 @@ Pure standard library: importable and testable without the web stack.
 from __future__ import annotations
 
 import ipaddress
-import re
 import socket
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
+
+from riskreveal.shared.network import HOSTNAME_LABEL_RE, ScopeError
 
 DEFAULT_MAX_HOSTS = 256
 MAX_TARGET_LENGTH = 255
@@ -50,8 +51,6 @@ DNS_TIMEOUT_SECONDS = 5.0
 IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 Resolver = Callable[[str], Sequence[str]]
 
-_LABEL_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
-
 # IPv6 transition ranges that embed an IPv4 address. Python calls some of them
 # "global", but a gateway can translate them to an IPv4 address (possibly a
 # private one) that this policy never got to judge. Never scanned.
@@ -61,10 +60,6 @@ _TRANSITION_NETWORKS = (
     ipaddress.IPv6Network("2002::/16"),  # 6to4
     ipaddress.IPv6Network("2001::/32"),  # Teredo
 )
-
-
-class ScopeError(ValueError):
-    """The target is not allowed. The message is safe to show to the user."""
 
 
 @dataclass(frozen=True)
@@ -241,7 +236,7 @@ def _validate_hostname(target: str, *, allow_private: bool, resolver: Resolver) 
     if len(hostname) > 253:
         raise ScopeError("The hostname is too long.")
     labels = hostname.split(".")
-    if not all(_LABEL_RE.match(label) for label in labels):
+    if not all(HOSTNAME_LABEL_RE.match(label) for label in labels):
         raise ScopeError("That is not a valid IP address, IP range or hostname.")
     # A final all-digit label ("127.1", "2130706433") is an old-style numeric
     # IP, not a real hostname. Refuse it rather than let the resolver guess.

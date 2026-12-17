@@ -23,8 +23,8 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from riskreveal.db.base import Base, TimestampMixin
-from riskreveal.domain.findings.enums import Confidence, FindingSource, FindingStatus, Severity
-from riskreveal.domain.intelligence.cve_id import CVE_ID_SQL_REGEX
+from riskreveal.shared.cve_id import CVE_ID_SQL_REGEX
+from riskreveal.shared.vocab import Confidence, FindingSource, FindingStatus, Severity
 
 
 def _in_list(column: str, enum_cls: type[StrEnum]) -> str:

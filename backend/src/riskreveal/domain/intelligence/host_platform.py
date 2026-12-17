@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from riskreveal.domain.intelligence.distro import detect_distro
+from riskreveal.shared.distro import detect_distro
 
 _MAX_TEXT = 512
 
