@@ -21,9 +21,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from riskreveal.shared.errors import ValidationFailedError
 
-class UnknownProfileError(ValueError):
+
+class UnknownProfileError(ValidationFailedError):
     """The requested profile name does not exist."""
+
+    code = "unknown_profile"
+    default_message = "That scan profile does not exist."
 
 
 @dataclass(frozen=True)
