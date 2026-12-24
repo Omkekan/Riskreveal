@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from riskreveal.shared.errors import DomainError
 from riskreveal.shared.network import (
     HOSTNAME_LABEL_RE,
     ScanAllowlist,
@@ -84,11 +85,13 @@ def test_blank_entries_are_ignored() -> None:
     assert len(parsed.networks) == 1
 
 
-def test_scope_error_is_a_value_error_with_a_user_safe_message() -> None:
+def test_scope_error_is_a_domain_error_with_a_user_safe_message() -> None:
     error = ScopeError("This target is not allowed.")
 
-    assert isinstance(error, ValueError)
-    assert str(error) == "This target is not allowed."
+    assert isinstance(error, DomainError)
+    assert not isinstance(error, ValueError)  # PY-07: domain errors don't masquerade as ValueError
+    assert (error.status_code, error.code) == (422, "scope_violation")
+    assert str(error) == error.message == "This target is not allowed."
 
 
 def test_hostname_label_rule_is_defined_once_and_used_by_the_scope_policy() -> None:

@@ -7,6 +7,10 @@ everything is under **Unreleased** until the first tagged version.
 ## [Unreleased]
 
 ### Added
+- `backend/audit-ignores.toml`: a way to accept a vulnerability that has no fix yet, for a limited time. Each entry needs a reason and an expiry date, and an expired entry fails the dependency audit (rule SEC-81). First entry: Pillow `CVE-2026-137940` (denial of service in an image function RiskReveal never calls), until 2027-01-22.
+- `scripts/check.py --audit-only`, which CI's audit job now runs, so local and CI audits behave identically.
+- One error format for the whole API: RFC 9457 `application/problem+json` with a stable machine-readable `code` (documented in `docs/api.md` and in the OpenAPI schema). New `DomainError` hierarchy in `riskreveal/shared/errors.py`; one handler set in `riskreveal/core/exceptions.py`.
+- Error-contract unit tests that pin every error's HTTP status and code, plus tests that every failure kind (including bugs, bad bodies and rate limits) is answered safely.
 - Shared kernel package `riskreveal/shared/` (`vocab`, `cve_id`, `distro`, `network`): small, standard-library-only building blocks used by several parts of the app, enforced by an import contract.
 - Tests showing the Nmap engine and the scan allowlist work with plain stand-in objects (no domain classes needed).
 - Project foundation: FastAPI backend, account authentication, Nmap scanning, strict target
@@ -38,6 +42,9 @@ everything is under **Unreleased** until the first tagged version.
 - Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
+- **API error responses changed shape** (pre-release): `{"error", "detail"}` became `{"type", "title", "status", "detail", "code"}`; validation errors now list fields under `errors` and `detail` is always a string.
+- Routes no longer translate exceptions or build `HTTPException`s; services raise `DomainError`s and one handler renders them. `ScopeError` and `UnknownProfileError` are no longer `ValueError`s.
+- Refresh-token failures now have their own code (`invalid_refresh_token`), distinct from a wrong password (`invalid_credentials`).
 - Moved shared definitions into `riskreveal/shared/` so no part of the code has to import its
   neighbour: finding/scan enums (from `domain/findings/enums.py`, `domain/scanning/enums.py`),
   the CVE-id format and distro detection (from `domain/intelligence/`), and `ScopeError` plus the

@@ -11,13 +11,12 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response, status
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi.errors import RateLimitExceeded
 
 from riskreveal.api.v1.router import api_router
 from riskreveal.config import get_settings
+from riskreveal.core.exceptions import install_exception_handlers
 from riskreveal.core.rate_limit import limiter
 from riskreveal.db.session import check_database_connection, get_engine
 
@@ -102,63 +101,10 @@ def create_app() -> FastAPI:
     # slowapi looks the limiter up on app.state when a @limiter.limit route runs.
     app.state.limiter = limiter
 
-    _register_exception_handlers(app)
+    install_exception_handlers(app)
     _register_routes(app)
 
     return app
-
-
-def _register_exception_handlers(app: FastAPI) -> None:
-    """Baseline error handling.
-
-    Deliberately minimal for now — `core/exceptions.py` (a later batch)
-    replaces this with full RFC 9457 Problem Details responses across
-    every route, including domain-specific error types. The one rule
-    already enforced here is not negotiable, though: an unhandled
-    exception must never leak its message or traceback to the client.
-    That's a direct disclosure path for internals — stack frames, file
-    paths, fragments of a failed query — to anyone who can trigger a 500.
-    """
-
-    @app.exception_handler(RequestValidationError)
-    async def _validation_error_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        # exc.errors() can hold exception objects (ctx), which JSON cannot encode,
-        # and the submitted values (input, e.g. a password). Return neither.
-        detail = [
-            {"type": err.get("type"), "loc": list(err.get("loc", ())), "msg": err.get("msg")}
-            for err in exc.errors()
-        ]
-        return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            content={"error": "validation_error", "detail": detail},
-        )
-
-    @app.exception_handler(RateLimitExceeded)
-    async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
-        # Deliberately generic: don't echo the configured limit to the client.
-        return JSONResponse(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            content={"error": "rate_limited", "detail": "Too many requests. Try again later."},
-        )
-
-    @app.exception_handler(Exception)
-    async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        # Full detail always goes to the server log, where only operators
-        # can see it, regardless of environment.
-        logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
-
-        settings = get_settings()
-        # settings.debug being True in production is already impossible —
-        # config.py's production-safety check rejects that combination at
-        # startup — so this is only ever more verbose on a developer's own
-        # machine, never on a shared or deployed environment.
-        detail = str(exc) if settings.debug else "An unexpected error occurred."
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"error": "internal_server_error", "detail": detail},
-        )
 
 
 def _register_routes(app: FastAPI) -> None:

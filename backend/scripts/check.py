@@ -4,6 +4,7 @@
     uv run python scripts/check.py --fast       # style, types, security lint, architecture: ~20 s
     uv run python scripts/check.py --unit-only  # also unit tests, but no Docker
     uv run python scripts/check.py --offline    # skip the dependency vulnerability audit
+    uv run python scripts/check.py --audit-only # only the dependency audit (CI's audit job)
 
 Every gate runs even if an earlier one fails, so one run shows everything that is wrong.
 Exit status is 0 only if all gates passed. Nothing here uses a shell (rule SEC-40): each
@@ -20,12 +21,16 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
 PYTHON_PATHS = ("src", "tests")
+# Vulnerabilities we have consciously accepted for a limited time (rule SEC-81).
+AUDIT_IGNORES = BACKEND / "audit-ignores.toml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,11 +67,40 @@ def _simple(*command: str) -> Callable[[], tuple[int, str]]:
     return lambda: _exec(command)
 
 
+def load_audit_ignores(path: Path, *, today: date) -> tuple[list[str], list[str]]:
+    """Read the accepted-vulnerability list. Returns ``(active ids, problems)``.
+
+    Every entry must say which vulnerability, why it is acceptable, and **until when**. An entry
+    past its date is a problem, not a silent pass: the finding has to be fixed or consciously
+    re-accepted, so an ignore can never quietly live forever (rule SEC-81).
+    """
+    if not path.is_file():
+        return [], []
+    entries = tomllib.loads(path.read_text(encoding="utf-8")).get("ignore", [])
+    active: list[str] = []
+    problems: list[str] = []
+    for entry in entries:
+        ident = str(entry.get("id", "")).strip()
+        label = ident or "<missing id>"
+        reason = str(entry.get("reason", "")).strip()
+        expires = entry.get("expires")
+        if not ident or not reason or not isinstance(expires, date):
+            problems.append(f"{label}: needs id, reason and an expires date (YYYY-MM-DD)")
+        elif expires < today:
+            problems.append(f"{label}: accepted only until {expires}; fix it or re-accept it")
+        else:
+            active.append(ident)
+    return active, problems
+
+
 def _audit_dependencies() -> tuple[int, str]:
     """Check the *locked* dependencies against known vulnerabilities (needs network)."""
     uv = shutil.which("uv")
     if uv is None:
         return 1, "uv is required to export the lockfile for the audit (https://docs.astral.sh/uv/)"
+    ignored, problems = load_audit_ignores(AUDIT_IGNORES, today=date.today())
+    if problems:
+        return 1, "audit-ignores.toml:\n  " + "\n  ".join(problems)
     code, exported = _exec([uv, "export", "--frozen", "--no-hashes", "--no-emit-project", "-q"])
     if code != 0:
         return code, exported
@@ -82,6 +116,7 @@ def _audit_dependencies() -> tuple[int, str]:
                 "--disable-pip",
                 "--progress-spinner",
                 "off",
+                *(arg for ident in ignored for arg in ("--ignore-vuln", ident)),
             ]
         )
 
@@ -126,10 +161,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fast", action="store_true", help="skip slow gates (audit and tests)")
     parser.add_argument("--unit-only", action="store_true", help="unit tests only, no Docker")
     parser.add_argument("--offline", action="store_true", help="skip gates that need the network")
+    parser.add_argument("--audit-only", action="store_true", help="run only the dependency audit")
     args = parser.parse_args(argv)
 
     failed: list[str] = []
     for gate in build_gates(unit_only=args.unit_only):
+        if args.audit_only and gate.name != "dependency audit":
+            continue
         if args.fast and gate.slow:
             print(f"[skip] {gate.name} (--fast)")
             continue

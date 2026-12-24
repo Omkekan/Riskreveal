@@ -1,0 +1,16 @@
+# Vulnerabilities we have consciously accepted, for a limited time (rule SEC-81).
+#
+# Use this ONLY when no fixed version exists yet. Every entry needs a reason and an expiry date;
+# once the date passes, `scripts/check.py` (and CI's audit job) FAIL until the finding is fixed
+# or deliberately re-accepted here with a new date. Never add an entry to make a red build green
+# without writing down why it is safe.
+
+[[ignore]]
+id = "CVE-2026-137940"
+package = "pillow 13.0.0 (installed only indirectly, through WeasyPrint)"
+expires = 2027-01-22
+reason = """\
+Pillow's ImageMath can crash on a crafted TIFF (denial of service). RiskReveal never calls \
+ImageMath or opens untrusted images: WeasyPrint is not used yet (reports arrive in Phase 6), \
+and no fixed Pillow release exists at the time of writing (13.0.0 is the latest). \
+Re-check when Pillow publishes a fix; this must be resolved before report rendering ships."""

@@ -100,10 +100,10 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - name: Install dependencies
         run: uv sync --locked
+      # Same code path as `scripts/check.py` locally. It honours `backend/audit-ignores.toml`, whose
+      # entries each carry a reason and an expiry date; an expired entry fails this job.
       - name: Audit the locked dependencies
-        run: |
-          uv export --frozen --no-hashes --no-emit-project -q > "$RUNNER_TEMP/requirements.txt"
-          uv run pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off
+        run: uv run python scripts/check.py --audit-only
 
   secrets:
     name: Secret scan
