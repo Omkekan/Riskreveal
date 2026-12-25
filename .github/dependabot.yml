@@ -1,29 +1,63 @@
 # Automated dependency update pull requests (rules SEC-80..83).
-# `cooldown` waits 14 days after a release before proposing it (rule SEC-82), so a freshly
-# published, possibly malicious release is not adopted immediately. Security updates for
-# known vulnerabilities are not delayed by the cooldown.
+#
+# How it works: each week Dependabot looks for newer versions and opens a branch named
+# `dependabot/...` plus a pull request for the update. CI runs on that pull request like on any
+# other. Merge it if the checks are green, or close it: closing a pull request deletes its branch.
+#
+# * `target-branch: dev` sends every update through `dev` like all other changes. Without it
+#   Dependabot targets the repository's default branch (`main`) and skips `dev` entirely.
+# * `cooldown` waits after a release before proposing it (rule SEC-82), so a freshly published,
+#   possibly malicious release is not adopted immediately; majors wait longer. Security updates
+#   for known vulnerabilities are never delayed by the cooldown.
+# * `groups` merge all minor and patch updates into ONE pull request per ecosystem instead of one
+#   per package, which is what produced a pile of separate branches. Major versions stay separate
+#   on purpose: they can break things and deserve their own review.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 14
+      semver-major-days: 30
+    open-pull-requests-limit: 3
     labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "uv"
     directory: "/backend"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 14
+      semver-major-days: 30
+    open-pull-requests-limit: 3
     labels: ["dependencies", "backend"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # Enable when the frontend gets real dependencies and a lockfile (Track F):
   # - package-ecosystem: "npm"
   #   directory: "/frontend"
+  #   target-branch: "dev"
   #   schedule:
   #     interval: "weekly"
   #   cooldown:
   #     default-days: 14
+  #     semver-major-days: 30
+  #   groups:
+  #     npm-minor-and-patch:
+  #       patterns: ["*"]
+  #       update-types: ["minor", "patch"]
