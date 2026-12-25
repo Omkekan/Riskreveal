@@ -42,6 +42,7 @@ everything is under **Unreleased** until the first tagged version.
 - Fixed environment-variable matching and parsing for settings such as `CORS_ORIGINS`.
 
 ### Changed
+- Dependabot now opens its pull requests against `dev` (not `main`), groups minor and patch updates into one pull request per ecosystem, and waits 30 days for major versions, so a week of updates is one branch to review instead of one per package.
 - **API error responses changed shape** (pre-release): `{"error", "detail"}` became `{"type", "title", "status", "detail", "code"}`; validation errors now list fields under `errors` and `detail` is always a string.
 - Routes no longer translate exceptions or build `HTTPException`s; services raise `DomainError`s and one handler renders them. `ScopeError` and `UnknownProfileError` are no longer `ValueError`s.
 - Refresh-token failures now have their own code (`invalid_refresh_token`), distinct from a wrong password (`invalid_credentials`).
