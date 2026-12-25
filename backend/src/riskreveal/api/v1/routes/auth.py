@@ -12,7 +12,7 @@ Error bodies here use FastAPI's default ``{"detail": ...}`` shape. The planned
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from riskreveal.config import get_settings
@@ -37,50 +37,27 @@ DbSession = Annotated[Session, Depends(get_db)]
 @limiter.limit(auth_limit)
 def register(request: Request, payload: UserCreate, db: DbSession) -> UserRead:
     if not get_settings().registration_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Registration is disabled on this server.",
-        )
-    try:
-        user = service.register_user(
-            db,
-            email=payload.email,
-            password=payload.password,
-            full_name=payload.full_name,
-        )
-    except service.EmailAlreadyRegisteredError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists.",
-        ) from exc
+        raise service.RegistrationDisabledError
+    user = service.register_user(
+        db,
+        email=payload.email,
+        password=payload.password,
+        full_name=payload.full_name,
+    )
     return UserRead.model_validate(user)
 
 
 @router.post("/login", response_model=TokenPair)
 @limiter.limit(auth_limit)
 def login(request: Request, payload: LoginRequest, db: DbSession) -> TokenPair:
-    try:
-        user = service.authenticate(db, email=payload.email, password=payload.password)
-    except service.InvalidCredentialsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+    user = service.authenticate(db, email=payload.email, password=payload.password)
     return service.issue_token_pair(user.id)
 
 
 @router.post("/refresh", response_model=TokenPair)
 @limiter.limit(auth_limit)
 def refresh(request: Request, payload: RefreshRequest, db: DbSession) -> TokenPair:
-    try:
-        return service.refresh_session(db, refresh_token=payload.refresh_token)
-    except service.InvalidCredentialsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired refresh token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+    return service.refresh_session(db, refresh_token=payload.refresh_token)
 
 
 @router.get("/me", response_model=UserRead)

@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from riskreveal.config import Settings, get_settings
@@ -21,7 +21,7 @@ from riskreveal.db.session import get_db
 from riskreveal.dependencies import CurrentUser
 from riskreveal.domain.scanning import repository, service
 from riskreveal.domain.scanning.schemas import ScanCreate, ScanPage, ScanRead
-from riskreveal.shared.network import ScopeError
+from riskreveal.shared.errors import DependencyUnavailableError, NotFoundError
 from riskreveal.tasks.scan_tasks import dispatch_scan
 
 router = APIRouter(prefix="/scans", tags=["scans"])
@@ -38,10 +38,6 @@ def get_scan_dispatcher() -> Callable[[uuid.UUID], None]:
 Dispatcher = Annotated[Callable[[uuid.UUID], None], Depends(get_scan_dispatcher)]
 
 
-def _not_found() -> HTTPException:
-    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found.")
-
-
 @router.post("", response_model=ScanRead, status_code=status.HTTP_201_CREATED)
 @limiter.limit(scan_limit)
 def create_scan(
@@ -52,30 +48,20 @@ def create_scan(
     settings: AppSettings,
     dispatch: Dispatcher,
 ) -> ScanRead:
-    try:
-        scan = service.create_scan(
-            db,
-            owner_id=current_user.id,
-            raw_target=payload.target,
-            profile_name=payload.profile,
-            settings=settings,
-        )
-    except ScopeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-        ) from exc
-    except service.TooManyActiveScansError as exc:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
-    except service.ScanRejectedError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    scan = service.create_scan(
+        db,
+        owner_id=current_user.id,
+        raw_target=payload.target,
+        profile_name=payload.profile,
+        settings=settings,
+    )
 
     try:
         dispatch(scan.id)
     except Exception as exc:  # broker errors vary (kombu, redis, OS); all mean "not queued"
         service.mark_queue_failed(db, scan.id)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The scan queue is unavailable. Please try again later.",
+        raise DependencyUnavailableError(
+            "The scan queue is unavailable. Please try again later."
         ) from exc
     return ScanRead.model_validate(scan)
 
@@ -97,16 +83,13 @@ def list_scans(current_user: CurrentUser, db: DbSession, page: Pagination) -> Sc
 def read_scan(scan_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -> ScanRead:
     scan = repository.get_for_owner(db, scan_id, current_user.id)
     if scan is None:
-        raise _not_found()
+        raise NotFoundError("Scan not found.")
     return ScanRead.model_validate(scan)
 
 
 @router.post("/{scan_id}/cancel", response_model=ScanRead)
 def cancel_scan(scan_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -> ScanRead:
-    try:
-        scan = service.cancel_scan(db, scan_id=scan_id, owner_id=current_user.id)
-    except service.ScanNotCancellableError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    scan = service.cancel_scan(db, scan_id=scan_id, owner_id=current_user.id)
     if scan is None:
-        raise _not_found()
+        raise NotFoundError("Scan not found.")
     return ScanRead.model_validate(scan)
