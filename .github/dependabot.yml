@@ -7,8 +7,11 @@
 # * `target-branch: dev` sends every update through `dev` like all other changes. Without it
 #   Dependabot targets the repository's default branch (`main`) and skips `dev` entirely.
 # * `cooldown` waits after a release before proposing it (rule SEC-82), so a freshly published,
-#   possibly malicious release is not adopted immediately; majors wait longer. Security updates
-#   for known vulnerabilities are never delayed by the cooldown.
+#   possibly malicious release is not adopted immediately. Only `default-days` is used: GitHub
+#   rejects `semver-major-days` for the github-actions ecosystem ("not supported for the package
+#   ecosystem"), and a rejected file disables ALL Dependabot updates, so it is left out everywhere.
+#   Security updates for known vulnerabilities are never delayed by the cooldown, but they also
+#   ignore `target-branch` and are always opened against the default branch (`main`).
 # * `groups` merge all minor and patch updates into ONE pull request per ecosystem instead of one
 #   per package, which is what produced a pile of separate branches. Major versions stay separate
 #   on purpose: they can break things and deserve their own review.
@@ -21,7 +24,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 14
-      semver-major-days: 30
     open-pull-requests-limit: 3
     labels: ["dependencies", "ci"]
     commit-message:
@@ -38,7 +40,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 14
-      semver-major-days: 30
     open-pull-requests-limit: 3
     labels: ["dependencies", "backend"]
     commit-message:
@@ -56,7 +57,6 @@ updates:
   #     interval: "weekly"
   #   cooldown:
   #     default-days: 14
-  #     semver-major-days: 30
   #   groups:
   #     npm-minor-and-patch:
   #       patterns: ["*"]
