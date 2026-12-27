@@ -30,6 +30,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from riskreveal.shared.errors import ValidationFailedError
+
 IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 MIN_IPV4_PREFIX = 16
@@ -40,8 +42,11 @@ MIN_IPV6_PREFIX = 48
 HOSTNAME_LABEL_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
 
 
-class ScopeError(ValueError):
-    """The target is not allowed. The message is safe to show to the user."""
+class ScopeError(ValidationFailedError):
+    """The target is not allowed. The message is safe to show to the user (HTTP 422)."""
+
+    code = "scope_violation"
+    default_message = "That target is not allowed."
 
 
 class AllowlistTarget(Protocol):

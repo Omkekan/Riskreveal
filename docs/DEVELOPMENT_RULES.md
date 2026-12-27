@@ -132,7 +132,7 @@ Arrows point toward what a layer may import. Never import upward or sideways acr
 | PY-04 | Use `StrEnum` for every closed vocabulary. **No magic strings** for statuses, severities, sources or roles; the enum is the only place the literal appears. |
 | PY-05 | Prefer **composition and functions** over inheritance. Use `Protocol` for interchangeable implementations (not ABCs). Inheritance is for exceptions, ORM models, Pydantic schemas and enums. |
 | PY-06 | Use PEP 695 generics (`def f[T: Base](...)`, `class Page[T]`) for reusable helpers; use `match` for multi-way dispatch instead of `if`/`isinstance` ladders. |
-| PY-07 | **One exception root**, `DomainError`, carrying `status_code`, `code` and a user-safe message. Every service error subclasses it; one handler turns it into an RFC 9457 response. Do not subclass `ValueError` for domain errors. |
+| PY-07 | **One exception root**, `DomainError` (in `shared/errors.py`), carrying `status_code`, a stable `code` and a user-safe message. Every error that can reach an API client subclasses it and declares its own unique `code`; one handler turns it into an RFC 9457 response. Do not subclass `ValueError` for domain errors. Errors that never reach a client (a scan engine failing in the worker, a feed down in the CLI) stay ordinary exceptions. Adding one means adding a row to the contract table in `tests/unit/test_domain_errors.py`, because codes are published API. |
 | PY-08 | `except Exception` is allowed only at process boundaries (worker loop, scheduler, broker call) and MUST log with `logger.exception` and have a comment saying why. Never swallow silently. |
 | PY-09 | No `assert` for validation (stripped under `-O`), no `print`, no `type: ignore` without a reason on the same line. |
 | PY-10 | Public functions have a docstring that explains **why/contract** (inputs trusted? side effects? failure modes), not a restatement of the name. |
@@ -250,7 +250,7 @@ variables, and anything an AI model returns. Validate at the boundary, then pass
 | ID | Rule |
 |---|---|
 | SEC-80 | All Python and JS dependencies are pinned through lockfiles (`uv.lock`, `pnpm-lock.yaml`); CI installs from the lockfile with `--frozen`. |
-| SEC-81 | `pip-audit` / `pnpm audit` run in CI and block merges on known-exploitable issues. Findings are fixed or documented in an ADR with an expiry. |
+| SEC-81 | `pip-audit` / `pnpm audit` run in CI and block merges on known-exploitable issues. A finding is fixed, or, only when no fixed version exists, accepted in `backend/audit-ignores.toml` with a written reason **and an expiry date**; an expired entry fails the audit until it is fixed or consciously re-accepted. |
 | SEC-82 | Prefer dependency releases that are at least two weeks old; never auto-merge a major bump without reading its changelog. |
 | SEC-83 | CI actions are pinned by commit SHA. Container images are pinned by digest and scanned with Trivy. |
 
@@ -301,7 +301,7 @@ EPSS file, a 64 MB NVD page). Efficiency is a correctness and security property 
 |---|---|
 | API-01 | All routes are under a versioned prefix (`/api/v1`). Breaking changes require a new version. |
 | API-02 | Every route declares a `response_model`. ORM objects and internal fields (hashes, raw secrets) are never serialized directly. |
-| API-03 | **One error shape** (RFC 9457 problem details) for every failure, including validation, auth, rate-limit and 5xx. |
+| API-03 | **One error shape** (RFC 9457 problem details, `application/problem+json`) for every failure, including validation, auth, rate-limit and 5xx. Routes never build error responses by hand or translate exceptions with `try/except`; they raise a `DomainError`. Documented in OpenAPI through `PROBLEM_RESPONSES`. |
 | API-04 | Status codes are meaningful: `201` create, `204` no content, `404` not found *or not yours*, `409` conflict, `422` validation, `429` rate limited, `503` dependency down. |
 | API-05 | List endpoints are paginated with documented caps, stable ordering (tie-break on id) and typed filters. |
 | API-06 | State-changing endpoints are rate limited; long operations are asynchronous (queue + status resource) and idempotent where retries are possible. |

@@ -6,7 +6,7 @@ No ``from __future__ import annotations``, matching the other route modules.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from riskreveal.core.pagination import Pagination
@@ -17,6 +17,7 @@ from riskreveal.domain.findings.models import Finding
 from riskreveal.domain.findings.schemas import FindingDetail, FindingPage, FindingRead
 from riskreveal.domain.intelligence import repository as intelligence_repository
 from riskreveal.domain.intelligence.finding_enrichment import attach_context
+from riskreveal.shared.errors import NotFoundError
 from riskreveal.shared.vocab import FindingSource, Severity
 
 router = APIRouter(prefix="/findings", tags=["findings"])
@@ -72,5 +73,5 @@ def list_findings(
 def read_finding(finding_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -> FindingDetail:
     finding = repository.get_for_owner(db, finding_id, current_user.id)
     if finding is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Finding not found.")
+        raise NotFoundError("Finding not found.")
     return attach_context(db, [FindingDetail.model_validate(finding)])[0]

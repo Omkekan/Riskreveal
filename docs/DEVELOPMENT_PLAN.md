@@ -139,10 +139,12 @@ attack scripts exist as permanent regression tests.
 - **Tests:** 716 unit tests (698 existing + 18 new); the full suite (836) and migration check pass; the contracts were shown to fail when each old violation is reintroduced.
 
 ### 0.4 Unified error model (S/M)
-- [ ] Implement `core/exceptions.py`: `DomainError(status_code, code, public_message)` plus subclasses (`NotFound`, `Conflict`, `ValidationFailed`, `AuthenticationFailed`, `PermissionDenied`, `RateLimited`, `DependencyUnavailable`). *(D11)*
-- [ ] One RFC 9457 handler for `DomainError`, request validation, HTTP errors and unhandled exceptions; remove per-route try/except translation.
-- [ ] Re-parent `ScopeError`, `UnknownProfileError`, auth and scan errors onto `DomainError` (no more `ValueError`).
-- **Tests:** every error path returns the same shape; no traceback or value echo.
+- [x] `DomainError` root with 7 standard kinds in `shared/errors.py` (stdlib only, so even `ScopeError` in the kernel can inherit it); the RFC 9457 handlers live in `core/exceptions.py`. *(D11)* (The plan put the root in `core/`; the kernel is the only place every layer can reach.)
+- [x] One handler set for domain errors, validation errors, framework errors (404/405/other), the rate limiter and unhandled exceptions. 13 hand-built `HTTPException`s and the `try/except` translation blocks are gone from the routes and `dependencies.py`.
+- [x] Re-parented `ScopeError`, `UnknownProfileError`, the user errors (`EmailAlreadyRegistered`, `InvalidCredentials`, new `InvalidRefreshToken` and `RegistrationDisabled`) and the scan errors (`ScanRejected`, `TooManyActiveScans`, `ScanNotCancellable`). None is a `ValueError` any more.
+- [x] OpenAPI documents the problem shape on API routes (FastAPI's own `HTTPValidationError` is gone; `/healthz` stays clean).
+- [x] **Deliberate response change** (pre-release, no client yet): the old `{"error", "detail"}` body is replaced by `{"type", "title", "status", "detail", "code"}`; validation failures put the per-field list in `errors` (it used to be `detail`) and `detail` is now always a string.
+- **Tests:** +66 unit tests (error contract table with every status and code, every failure kind through a throwaway app, mutation-checked) and +9 integration tests through the real routes. Full suite 929 passed.
 
 ### 0.5 Reuse refactor (M)
 - [ ] `Page[T]` generic + `paginate()`; move `DbSession` alias to `dependencies.py`. *(REUSE-02/03)*

@@ -15,7 +15,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -23,18 +23,11 @@ from riskreveal.core.security import TokenError, TokenType, decode_token
 from riskreveal.db.session import get_db
 from riskreveal.domain.users import repository as user_repository
 from riskreveal.domain.users.models import User
+from riskreveal.shared.errors import AuthenticationFailedError
 
-# auto_error=False so a missing header goes through our own 401 (with the
+# auto_error=False so a missing header goes through our own 401 (the shared handler adds the
 # WWW-Authenticate header) instead of FastAPI's default 403.
 bearer_scheme = HTTPBearer(auto_error=False)
-
-
-def _unauthorized() -> HTTPException:
-    return HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated.",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
 
 
 def get_current_user(
@@ -42,17 +35,17 @@ def get_current_user(
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
     if credentials is None:
-        raise _unauthorized()
+        raise AuthenticationFailedError
 
     try:
         decoded = decode_token(credentials.credentials, expected_type=TokenType.ACCESS)
         user_id = uuid.UUID(decoded.subject)
     except (TokenError, ValueError) as exc:
-        raise _unauthorized() from exc
+        raise AuthenticationFailedError from exc
 
     user = user_repository.get_by_id(db, user_id)
     if user is None or not user.is_active:
-        raise _unauthorized()
+        raise AuthenticationFailedError
     return user
 
 

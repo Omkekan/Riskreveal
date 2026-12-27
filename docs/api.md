@@ -14,8 +14,53 @@ This document describes the HTTP REST API and Command-Line Interface (CLI) curre
 1. **Bearer Authentication**: All protected endpoints require an `Authorization: Bearer <access_token>` header using an access token issued by `/api/v1/auth/login` or `/api/v1/auth/refresh`.
 2. **Token Type Isolation**: Access tokens (`type: "access"`) and refresh tokens (`type: "refresh"`) are strictly separated. Presenting a refresh token to a resource endpoint-or an access token to `/api/v1/auth/refresh`-is rejected with `401 Unauthorized`.
 3. **Owner Scoping & Resource Isolation**: Every scan, asset, and finding is scoped to the authenticated user (`owner_id`). Requesting a UUID that belongs to another user returns `404 Not Found` (identical to a non-existent UUID) to prevent resource enumeration.
-4. **Sanitized Validation Errors (`422 Unprocessable Content`)**: Validation errors return a sanitized JSON payload containing only `type`, `loc`, and `msg` per field error-never echoing raw submitted inputs (such as passwords) or internal Python exception objects.
+4. **Sanitized Validation Errors (`422 Unprocessable Content`)**: Validation errors list each bad field in an `errors` array containing only `type`, `loc`, and `msg` per field-never echoing raw submitted inputs (such as passwords) or internal Python exception objects. See [Error format](#error-format).
 5. **Untrusted Banner Evidence**: Fields populated from target network responses (`hostname`, `os_name`, `service`, `product`, `version`, `cpe`, `raw_evidence`) originate from untrusted remote hosts. API consumers and frontends must render them strictly as plain text, never as raw HTML.
+
+---
+
+## Error format
+
+Every failure from `/api/v1/*` (including unknown URLs, wrong HTTP methods, invalid bodies, rate limits, and unexpected server errors) uses the same [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) body with `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "urn:riskreveal:problem:scope_violation",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "Private, loopback and other non-public addresses are not allowed ...",
+  "code": "scope_violation"
+}
+```
+
+* **`code`** is the stable, machine-readable identifier. Clients should switch on `code` (or `status`), never on `detail`. A released code never changes.
+* **`detail`** is a human-readable sentence that is safe to show to a user. Its wording may be improved over time.
+* **`errors`** appears only on `validation_error` and lists `{type, loc, msg}` per invalid field. Submitted values are never echoed.
+* `401` responses also carry `WWW-Authenticate: Bearer`.
+* An unexpected server error returns the generic `internal_error` (`500`); details are written only to the server log.
+
+| `code` | Status | Meaning |
+|---|---|---|
+| `not_authenticated` | 401 | Missing, invalid, expired or wrong-type access token |
+| `invalid_credentials` | 401 | Wrong email/password or disabled account (one identical message) |
+| `invalid_refresh_token` | 401 | Refresh token expired, malformed, wrong type, or its user is gone |
+| `permission_denied` | 403 | Known caller, not allowed (generic) |
+| `registration_disabled` | 403 | The operator turned off sign-ups |
+| `scan_rejected` | 403 | The scan could not be created |
+| `not_found` | 404 | Unknown URL, or a resource that does not exist or is not yours (indistinguishable) |
+| `method_not_allowed` | 405 | Wrong HTTP method for this URL |
+| `email_already_registered` | 409 | An account with this email exists |
+| `scan_not_cancellable` | 409 | The scan already finished |
+| `conflict` | 409 | Generic state conflict |
+| `validation_error` | 422 | The request body or parameters are malformed (see `errors`) |
+| `scope_violation` | 422 | The scan target is not allowed (private/metadata address, not on the allowlist, DNS failure) |
+| `unknown_profile` | 422 | No such scan profile |
+| `validation_failed` | 422 | Generic business-rule rejection |
+| `rate_limited` | 429 | Too many requests |
+| `too_many_active_scans` | 429 | The per-user cap of active scans is reached |
+| `internal_error` | 500 | Unexpected server error |
+| `dependency_unavailable` | 503 | A required service (for example the scan queue) is down |
+| `http_<status>` | other | Any other HTTP error raised by the framework |
 
 ---
 

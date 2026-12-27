@@ -58,6 +58,7 @@ from riskreveal.engines.base import (
 )
 from riskreveal.engines.nmap_engine import Runner, run_nmap
 from riskreveal.engines.normalizer import FindingDraft, normalize_host
+from riskreveal.shared.errors import ConflictError, PermissionDeniedError
 from riskreveal.shared.network import ScopeError, parse_allowlist
 from riskreveal.shared.vocab import FindingSource, FindingStatus, ScanStatus
 
@@ -88,20 +89,30 @@ STALE_RUNNING_AFTER = timedelta(seconds=2 * max(p.timeout_seconds for p in PROFI
 STALE_QUEUED_AFTER = timedelta(hours=6)
 
 
-class ScanRejectedError(Exception):
-    """The scan cannot be created. The message is safe to show the user."""
+class ScanRejectedError(PermissionDeniedError):
+    """The scan cannot be created. The message is safe to show the user (HTTP 403)."""
+
+    code = "scan_rejected"
+    default_message = "The scan cannot be created."
 
 
 class TooManyActiveScansError(ScanRejectedError):
-    """The user already has the maximum number of queued/running scans."""
+    """The user already has the maximum number of queued/running scans (HTTP 429)."""
+
+    status_code = 429
+    code = "too_many_active_scans"
+    default_message = "You already have the maximum number of active scans."
 
 
 class ScanResultTooLargeError(Exception):
     """The scan reported more findings than ``MAX_FINDINGS_PER_SCAN``."""
 
 
-class ScanNotCancellableError(Exception):
-    """The scan already finished, so it cannot be cancelled."""
+class ScanNotCancellableError(ConflictError):
+    """The scan already finished, so it cannot be cancelled (HTTP 409)."""
+
+    code = "scan_not_cancellable"
+    default_message = "This scan has already finished."
 
 
 # ---------------------------------------------------------------------------

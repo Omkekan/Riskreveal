@@ -6,7 +6,7 @@ No ``from __future__ import annotations``, matching the other route modules.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from riskreveal.core.pagination import Pagination
@@ -14,6 +14,7 @@ from riskreveal.db.session import get_db
 from riskreveal.dependencies import CurrentUser
 from riskreveal.domain.assets import repository
 from riskreveal.domain.assets.schemas import AssetPage, AssetRead
+from riskreveal.shared.errors import NotFoundError
 
 router = APIRouter(prefix="/assets", tags=["assets"])
 
@@ -37,5 +38,5 @@ def list_assets(current_user: CurrentUser, db: DbSession, page: Pagination) -> A
 def read_asset(asset_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -> AssetRead:
     asset = repository.get_for_owner(db, asset_id, current_user.id)
     if asset is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found.")
+        raise NotFoundError("Asset not found.")
     return AssetRead.model_validate(asset)
